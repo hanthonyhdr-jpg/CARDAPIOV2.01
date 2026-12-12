@@ -1,0 +1,26 @@
+id;Categoria;Subcategoria;Produto;Descrição;Adicionais;valor
+;Batatas;Tradicional;Batata Frita 300g;Batata frita (300g);;10
+;Batatas;Com Queijo e Bacon;Batata Frita c/ Queijo e Bacon 300g;Batata frita com queijo e bacon (300g);;10
+;Batatas;Com Cheddar e Bacon;Batata Frita c/ Cheddar e Bacon 300g;Batata frita com cheddar e bacon (300g);;10
+;Combos;Combo 1;Combo 1;4 Dog Frango + Refriko 2L;;10
+;Combos;Combo 2;Combo 2;4 Dog Frango + Coca-Cola 2L;;10
+;Combos;Combo 3;Combo 3;4 Dog Bacon + Refriko 2L;;10
+;Combos;Combo 4;Combo 4;4 Dog Bacon + Coca-Cola 2L;;10
+43;Combos;Combo 5;Combo 5;4 X-Salada + Refriko 2L;;10
+44;Combos;Combo 6;Combo 6;4 X-Salada + Coca-Cola 2L;;10
+45;Combos;Combo 7;Combo 7;4 X-Bacon + Refriko 2L;;10
+46;Combos;Combo 8;Combo 8;4 X-Bacon + Coca-Cola 2L;;10
+47;Bebidas;Suco 300ml;Suco 300ml (Laranja - Uva - Maracujá);Sabores: laranja, uva, maracujá;;10
+48;Bebidas;Suco 900ml;Suco 900ml Natu (Laranja - Uva - Maracujá);Sabores: laranja, uva, maracujá;;10
+49;Bebidas;Refrigerante Lata;Coca-Cola Lata;-;;10
+50;Bebidas;Refrigerante 600ml;Coca-Cola 600ml;-;;10
+51;Bebidas;Refrigerante 1L;Coca-Cola 1L;-;;10
+52;Bebidas;Refrigerante 2L;Refriko 2L;-;;10
+53;Bebidas;Refrigerante 2L;Fanta 2L;-;;10
+54;Bebidas;Refrigerante 2L;Coca-Cola 2L;-;;10
+55;Bebidas;Refrigerante 2L;Coca-Cola Zero 2L;-;;10
+56;Bebidas;Cerveja Lata;Cerveja Skol Lata;-;;10
+57;Bebidas;Cerveja Lata;Cerveja Amstel Lata;-;;10
+58;Bebidas;Long Neck;Long Neck Heineken;-;;10
+59;Bebidas;Long Neck;Long Neck Sol;-;;10
+60;PORÇOES  ;BATATA E FRANGO;BATATA 300G;PORÇÃO DE BATATA 300g;;10

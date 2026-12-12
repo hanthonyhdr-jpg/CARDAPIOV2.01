@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gerador de produtos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <p class="eyebrow">Preparador de catálogo</p>
+      <h1>Imagens prontas para o seu cardápio</h1>
+      <p>Carregue primeiro o CSV da lista de produtos. Depois selecione as imagens editadas e o sistema fará a associação pelo nome.</p>
+    </header>
+
+    <section class="panel setup">
+      <label for="clientName">Nome do cliente</label>
+      <input id="clientName" type="text" placeholder="Ex.: Restaurante Sabor Caseiro">
+      <label class="csv-dropzone" for="csvInput"><strong>1. Carregar lista CSV ou Excel</strong><span id="csvName">Use CSV, XLS ou XLSX com nome, descrição, preço e categoria.</span><input id="csvInput" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream"></label>
+      <label class="csv-dropzone" for="folderInput"><strong>2. Selecionar pasta de imagens</strong><span id="folderName">Selecione a pasta com as imagens dos produtos.</span><input id="folderInput" type="file" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple></label>
+      <label class="dropzone" for="imageInput">
+        <span class="drop-icon">3</span>
+        <strong>Adicionar imagens</strong>
+        <span>Opcional: selecione várias imagens para associação automática pelos nomes.</span>
+        <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+      </label>
+      <p class="hint">Na coluna <code>adicionais</code>, separe as opções com <code>|</code>. Ex.: Bacon:3,00 | Queijo:2,00.</p>
+    </section>
+
+    <section class="panel products-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Produtos</p>
+          <h2 id="productCount">Nenhuma imagem selecionada</h2>
+        </div>
+        <div class="heading-actions">
+          <button id="previewButton" class="button secondary" type="button" disabled>Gerar prévias</button>
+          <button id="generateButton" class="button primary" type="button" disabled>Gerar pacote ZIP</button>
+          <button id="clearButton" class="button ghost" type="button" hidden>Limpar</button>
+        </div>
+      </div>
+      <div id="emptyState" class="empty">Adicione as imagens dos produtos para começar.</div>
+      <div id="productList" class="product-list"></div>
+      <div id="previewSummary" class="preview-summary" hidden></div>
+    </section>
+
+    <section class="actions"><div id="status" class="status" role="status"></div></section>
+  </main>
+  <script src="vendor/jszip.min.js"></script>
+  <script>if (!window.JSZip) document.write('<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"><\\/script>');</script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script>if (!window.XLSX) document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\\/script>');</script>
+  <script>
+    window.addEventListener('load', () => {
+      if (!window.XLSX || !window.JSZip) {
+        const s = document.querySelector('#status');
+        if (s) s.textContent = 'Aviso: bibliotecas auxiliares não puderam ser carregadas.';
+      }
+    });
+  </script>
+  <script src="app.js"></script>
+</body>
+</html>

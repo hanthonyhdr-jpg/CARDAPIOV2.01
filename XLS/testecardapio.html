@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cardapio PDV — Cardápio Digital</title>
+<style>
+
+:root {
+  --bg-body: #f4f4f4;
+  --bg-card: #fff;
+  --bg-input: #fff;
+  --bg-nav: #fff;
+  --bg-modal: #fff;
+  --bg-resumo: #f9f9f9;
+  --text-main: #222;
+  --text-muted: #666;
+  --text-sub: #aaa;
+  --border-color: #eee;
+  --border-dark: #ddd;
+  --border-focus: #c62828;
+  --shadow-color: rgba(0,0,0,0.08);
+  --shadow-hover: rgba(0,0,0,0.15);
+  --header-bg: linear-gradient(135deg,#c62828,#7f0000);
+  --accent: #c62828;
+  --accent-hover: #b71c1c;
+  --accent-light: #fce4e4;
+  --cart-bg: #1a1a2e;
+}
+
+body.dark-mode {
+  --bg-body: #121212;
+  --bg-card: #1e1e1e;
+  --bg-input: #2c2c2c;
+  --bg-nav: #1e1e1e;
+  --bg-modal: #1e1e1e;
+  --bg-resumo: #2a2a2a;
+  --text-main: #f0f0f0;
+  --text-muted: #bbb;
+  --text-sub: #888;
+  --border-color: #333;
+  --border-dark: #444;
+  --border-focus: #ef5350;
+  --shadow-color: rgba(0,0,0,0.4);
+  --shadow-hover: rgba(0,0,0,0.6);
+  --header-bg: linear-gradient(135deg,#8e0000,#5c0000);
+  --accent: #ef5350;
+  --accent-hover: #e53935;
+  --accent-light: rgba(239,83,80,0.2);
+  --cart-bg: #16213e;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg-body);color:var(--text-main);padding-bottom:90px;transition:background-color 0.3s, color 0.3s}
+
+/* HEADER */
+.site-header{background:var(--header-bg);color:#fff;padding:0;position:relative}
+.header-top{display:flex;align-items:center;gap:14px;padding:18px 16px 12px}
+.header-logo{width:64px;height:64px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.3);flex-shrink:0}
+.header-logo-placeholder{width:64px;height:64px;border-radius:12px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0}
+.header-info{flex:1}
+.header-info h1{font-size:1.5rem;font-weight:800;line-height:1.1}
+.header-info .slogan{font-size:0.82rem;opacity:0.85;margin-top:2px}
+.theme-toggle{background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;transition:all 0.2s}
+.theme-toggle:hover{background:rgba(0,0,0,0.4)}
+.header-meta{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 14px;border-top:1px solid rgba(255,255,255,0.15)}
+.meta-item{font-size:0.78rem;opacity:0.9;display:flex;align-items:center;gap:4px}
+.meta-item a{color:#fff;text-decoration:none}
+.header-horario{background:rgba(0,0,0,0.2);padding:6px 16px;font-size:0.78rem;text-align:center;opacity:0.9}
+
+/* CATEGORY TABS */
+.cat-nav{position:sticky;top:0;z-index:100;background:var(--bg-nav);box-shadow:0 2px 8px var(--shadow-color);overflow-x:auto;white-space:nowrap;padding:0;transition:background-color 0.3s}
+.cat-nav::-webkit-scrollbar{height:3px}
+.cat-nav::-webkit-scrollbar-thumb{background:var(--accent)}
+.cat-tab{display:inline-block;padding:12px 16px;font-size:0.82rem;font-weight:700;color:var(--text-muted);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap}
+.cat-tab:hover{color:var(--accent)}
+.cat-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* SEARCH BAR */
+.search-bar{background:var(--bg-nav);padding:10px 16px;border-bottom:1px solid var(--border-color);transition:background-color 0.3s}
+.search-input{width:100%;padding:9px 14px 9px 38px;border:1.5px solid var(--border-dark);border-radius:25px;font-size:0.9rem;background:var(--bg-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 12px center;color:var(--text-main);outline:none;transition:all 0.2s}
+.search-input:focus{border-color:var(--border-focus)}
+
+/* CONTAINER */
+.container{max-width:860px;margin:0 auto;padding:0 12px}
+
+/* CATEGORY SECTIONS */
+.cat-section{padding:22px 0 8px}
+.cat-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--accent)}
+.cat-header .icon{font-size:1.5rem}
+.cat-header h2{font-size:1.2rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px}
+.cat-badge{background:var(--accent);color:#fff;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:10px;margin-left:auto}
+
+/* GRID — mobile: 1 col / desktop: 2 col */
+.items-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.items-grid{grid-template-columns:1fr 1fr;gap:14px}}
+@media(min-width:1024px){.items-grid{grid-template-columns:1fr 1fr;gap:16px;max-width:100%}}
+
+/* ITEM CARD — horizontal list, mobile-first */
+.item-card{background:var(--bg-card);border-radius:14px;overflow:hidden;box-shadow:0 2px 10px var(--shadow-color);display:flex;flex-direction:row;transition:all 0.3s;border:1px solid var(--border-color);padding:12px;gap:12px;align-items:center}
+.item-card:hover{box-shadow:0 6px 22px var(--shadow-hover);transform:translateY(-2px);border-color:var(--accent-light)}
+
+/* IMAGEM — fixa e padronizada em todos os tamanhos */
+.item-img{width:88px;height:88px;flex-shrink:0;border-radius:10px;overflow:hidden;position:relative;background:var(--bg-body)}
+@media(min-width:480px){.item-img{width:100px;height:100px}}
+@media(min-width:768px){.item-img{width:110px;height:110px}}
+.item-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 0.4s ease}
+.item-card:hover .item-img img{transform:scale(1.08)}
+.img-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.img-placeholder span{font-size:2.2rem;opacity:0.85}
+@media(min-width:480px){.img-placeholder span{font-size:2.8rem}}
+
+/* CORPO DO CARD */
+.item-body{flex:1;display:flex;flex-direction:column;min-width:0;gap:2px}
+.item-sub{font-size:0.62rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px}
+.item-nome{font-size:0.88rem;font-weight:800;color:var(--text-main);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(min-width:480px){.item-nome{font-size:0.95rem}}
+.item-desc{font-size:0.7rem;color:var(--text-muted);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:1px}
+@media(min-width:480px){.item-desc{font-size:0.73rem}}
+
+/* RODAPÉ DO CARD — preço + botões */
+.item-footer{display:flex;flex-direction:column;align-items:flex-start;margin-top:6px;gap:6px}
+@media(min-width:480px){.item-footer{flex-direction:row;justify-content:space-between;align-items:center}}
+.item-preco{font-size:0.95rem;font-weight:800;color:#2e7d32;white-space:nowrap}
+@media(min-width:480px){.item-preco{font-size:1.05rem}}
+body.dark-mode .item-preco{color:#4caf50}
+
+/* AÇÕES (Extras + qty) */
+.item-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+/* QTY CONTROLS */
+.qty-ctrl{display:flex;align-items:center;border-radius:8px;overflow:hidden;border:2px solid var(--accent);height:30px}
+@media(min-width:480px){.qty-ctrl{height:32px}}
+.qty-btn{background:var(--bg-card);color:var(--accent);border:none;width:28px;height:100%;font-size:1.1rem;cursor:pointer;font-weight:700;transition:background 0.15s;display:flex;align-items:center;justify-content:center}
+@media(min-width:480px){.qty-btn{width:34px;font-size:1.2rem}}
+.qty-btn:hover{background:var(--accent-light)}
+.qty-btn.add{background:var(--accent);color:#fff}
+.qty-btn.add:hover{background:var(--accent-hover)}
+.qty-num{min-width:24px;text-align:center;font-size:0.85rem;font-weight:800;color:var(--text-main);background:var(--bg-card);line-height:26px}
+@media(min-width:480px){.qty-num{min-width:30px;font-size:0.9rem;line-height:28px}}
+.qty-ctrl.active .qty-num{color:var(--accent)}
+
+/* CART BAR */
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:var(--cart-bg);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;z-index:500;box-shadow:0 -4px 20px rgba(0,0,0,0.3);transition:transform 0.3s}
+.cart-bar.pulse{animation:pulseCart 0.4s ease}
+@keyframes pulseCart { 0% { transform:scale(1) } 50% { transform:scale(1.03) } 100% { transform:scale(1) } }
+.cart-bar-left{display:flex;flex-direction:column}
+.cart-count{font-size:0.78rem;color:#aaa}
+.cart-total{font-size:1.2rem;font-weight:800;color:#81c784}
+.btn-checkout{background:#25d366;color:#fff;border:none;padding:11px 22px;border-radius:25px;font-weight:800;font-size:0.95rem;cursor:pointer;transition:all 0.2s;white-space:nowrap;box-shadow:0 4px 10px rgba(37,211,102,0.3)}
+.btn-checkout:hover{background:#1ebd56;transform:scale(1.04);box-shadow:0 6px 14px rgba(37,211,102,0.4)}
+.cart-bar.empty .btn-checkout{background:#555;cursor:default;transform:none;box-shadow:none}
+
+/* BACK TO TOP */
+.btn-top{position:fixed;bottom:80px;right:16px;width:44px;height:44px;background:var(--accent);color:#fff;border:none;border-radius:50%;font-size:1.2rem;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px var(--shadow-hover);opacity:0;pointer-events:none;transform:translateY(20px);transition:all 0.3s;z-index:400}
+.btn-top.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+.btn-top:hover{background:var(--accent-hover);transform:translateY(-3px)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;padding:12px;overflow-y:auto;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex;align-items:flex-start;justify-content:center;animation:fadeIn 0.25s}
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+.modal{background:var(--bg-modal);width:100%;max-width:540px;border-radius:16px;overflow:hidden;margin:auto;box-shadow:0 8px 40px rgba(0,0,0,0.5);transform:translateY(20px);transition:transform 0.3s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-head{background:var(--header-bg);color:#fff;padding:18px 20px;display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{font-size:1.15rem;font-weight:800}
+.modal-close{background:none;border:none;color:#fff;font-size:1.6rem;cursor:pointer;line-height:1;opacity:0.8}
+.modal-close:hover{opacity:1}
+.modal-body{padding:20px}
+
+/* STEPS */
+.steps{display:flex;margin-bottom:20px;border-bottom:2px solid var(--border-color);padding-bottom:0}
+.step-btn{flex:1;padding:10px 4px;font-size:0.78rem;font-weight:700;color:var(--text-sub);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.2s}
+.step-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.step-panel{display:none}
+.step-panel.active{display:block;animation:fadeSlide 0.3s}
+@keyframes fadeSlide { from { opacity:0; transform:translateX(10px) } to { opacity:1; transform:translateX(0) } }
+
+/* RESUMO */
+.resumo-list{background:var(--bg-resumo);border-radius:10px;padding:12px;margin-bottom:16px;border:1px solid var(--border-color)}
+.resumo-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);font-size:0.9rem;gap:8px}
+.resumo-item:last-child{border-bottom:none}
+.resumo-nome{flex:1;color:var(--text-main)}
+.resumo-ctrl{display:flex;align-items:center;gap:6px}
+.resumo-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--accent);background:var(--bg-card);color:var(--accent);font-weight:800;cursor:pointer;font-size:0.95rem;display:flex;align-items:center;justify-content:center}
+.resumo-btn:hover{background:var(--accent);color:#fff}
+.resumo-qtd{min-width:20px;text-align:center;font-weight:700;font-size:0.9rem;color:var(--text-main)}
+.resumo-sub{font-weight:700;color:#2e7d32;white-space:nowrap}
+body.dark-mode .resumo-sub{color:#4caf50}
+.resumo-total{display:flex;justify-content:space-between;font-weight:800;font-size:1.05rem;padding:10px 0 0;color:var(--accent)}
+
+/* FORM */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:0.77rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--border-dark);border-radius:8px;padding:10px 12px;font-size:0.9rem;color:var(--text-main);transition:border-color 0.2s;background:var(--bg-input)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--border-focus)}
+.field-row{display:flex;gap:10px}
+.field-row .field{flex:1}
+
+/* PAGAMENTO */
+.pag-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pag-option{border:2px solid var(--border-dark);border-radius:10px;padding:12px 10px;cursor:pointer;text-align:center;transition:all 0.2s;background:var(--bg-input)}
+.pag-option:hover{border-color:var(--border-focus);background:var(--accent-light)}
+.pag-option.selected{border-color:var(--border-focus);background:var(--accent-light)}
+.pag-option .pag-icon{font-size:1.6rem;margin-bottom:4px}
+.pag-option .pag-label{font-size:0.78rem;font-weight:700;color:var(--text-main)}
+.pag-option.selected .pag-label{color:var(--accent)}
+
+/* PIX BOX */
+.pix-box{background:rgba(76,175,80,0.1);border:1.5px solid #4caf50;border-radius:10px;padding:14px;margin-top:10px;text-align:center}
+.pix-box .pix-chave-label{font-size:0.75rem;color:#388e3c;font-weight:700;text-transform:uppercase;margin-bottom:4px}
+body.dark-mode .pix-box .pix-chave-label{color:#81c784}
+.pix-box .pix-chave{font-size:1.05rem;font-weight:800;color:#1b5e20;margin-bottom:6px;word-break:break-all}
+body.dark-mode .pix-box .pix-chave{color:#c8e6c9}
+.pix-box .pix-nome{font-size:0.82rem;color:#388e3c;margin-bottom:8px}
+body.dark-mode .pix-box .pix-nome{color:#81c784}
+.pix-aviso{font-size:0.8rem;color:#e65100;background:rgba(255,152,0,0.15);border-radius:6px;padding:8px;margin-top:8px;font-weight:600}
+body.dark-mode .pix-aviso{color:#ffb74d}
+
+/* TROCO */
+.troco-box{background:rgba(255,213,79,0.15);border:1.5px solid #ffd54f;border-radius:8px;padding:12px;margin-top:10px}
+
+/* APTO TOGGLE */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.toggle-label{font-size:0.85rem;color:var(--text-muted);font-weight:600}
+.toggle{position:relative;display:inline-block;width:42px;height:24px}
+.toggle input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:var(--border-dark);border-radius:24px;cursor:pointer;transition:0.3s}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:0.3s;box-shadow:0 2px 4px rgba(0,0,0,0.2)}
+input:checked + .slider{background:var(--accent)}
+input:checked + .slider:before{transform:translateX(18px)}
+.apto-fields{display:none}
+.apto-fields.show{display:block;animation:fadeSlide 0.3s}
+
+/* SEND BUTTON */
+.btn-send{width:100%;padding:15px;background:linear-gradient(135deg,#25d366,#1ebd56);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:800;cursor:pointer;letter-spacing:0.3px;transition:all 0.2s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(37,211,102,0.3)}
+.btn-send:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(37,211,102,0.4)}
+.btn-send:active{transform:translateY(0)}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:50px 20px;color:var(--text-sub)}
+.empty-state .icon{font-size:4rem;margin-bottom:12px}
+.empty-state p{font-size:0.9rem}
+
+/* HIDDEN */
+[data-hidden]{display:none!important}
+
+/* ADICIONAIS MODAL */
+.modal-adic{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:3000;display:none;align-items:flex-end;justify-content:center}
+.modal-adic.show{display:flex;animation:fadeBg 0.3s}
+.modal-adic-content{background:var(--bg-modal);width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:85vh;overflow-y:auto;position:relative;animation:slideUp 0.3s}
+.adic-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;border-bottom:1px solid var(--border-color);padding-bottom:10px}
+.adic-title{font-size:1.1rem;font-weight:800;color:var(--text-main)}
+.adic-close{background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer}
+.adic-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border-color)}
+.adic-item:last-child{border-bottom:none}
+.adic-item-info{display:flex;align-items:center;gap:10px}
+.adic-item-img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--border-color)}
+.adic-item-name{font-size:0.9rem;font-weight:600;color:var(--text-main)}
+.adic-item-price{font-size:0.85rem;color:var(--accent);font-weight:700}
+.adic-checkbox{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.adic-footer{margin-top:20px}
+.adic-btn-add{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:800;cursor:pointer}
+.adic-btn-add:active{background:var(--accent-hover)}
+.btn-escolher-adic{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:background 0.2s}
+.btn-escolher-adic:hover{background:var(--accent-hover)}
+
+/* ENTREGA / FRETE */
+.modo-entrega{display:flex;gap:8px;margin-bottom:14px}
+.modo-btn{flex:1;padding:11px 8px;border:2px solid var(--border-dark);background:var(--bg-input);color:var(--text-main);border-radius:10px;font-weight:700;font-size:0.85rem;cursor:pointer;transition:all 0.2s}
+.modo-btn.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.retirada-info{background:var(--accent-light);border:1.5px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:0.85rem;margin-bottom:14px;color:var(--text-main);line-height:1.5}
+.retirada-info span{color:var(--text-muted);font-size:0.78rem}
+.cep-status{font-size:0.72rem;margin-top:4px;color:var(--text-muted);min-height:14px}
+.frete-box{margin:2px 0 14px;border-radius:12px;padding:12px 14px;background:var(--bg-resumo);border:1.5px dashed var(--border-dark);font-size:0.85rem;color:var(--text-main)}
+.frete-row{display:flex;justify-content:space-between;padding:3px 0}
+.frete-row b{color:var(--accent)}
+.frete-ok{border-left:4px solid #2e7d32;padding-left:10px}
+.frete-note{font-size:0.72rem;color:var(--text-sub);margin-top:4px}
+.frete-bad{color:#e53935;font-weight:700}
+.frete-hint{color:var(--text-muted);font-size:0.8rem;line-height:1.5}
+.frete-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.frete-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:0.78rem;font-weight:700;cursor:pointer}
+.frete-btn.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border-dark);border-top-color:var(--accent);border-radius:50%;animation:spinR 0.7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spinR{to{transform:rotate(360deg)}}
+
+:root{--accent:#263238;--accent-hover:#202b30;--accent-light:rgba(38,50,56,0.12);--border-focus:#263238;--header-bg:linear-gradient(135deg,#263238,#151c1f)}
+body.dark-mode{--accent:#677074;--accent-hover:#263238;--accent-light:rgba(38,50,56,0.22);--border-focus:#677074;--header-bg:linear-gradient(135deg,#1b2327,#0f1416)}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header" id="siteHeader">
+  <div class="header-top">
+    <div id="headerLogoArea"></div>
+    <div class="header-info">
+      <h1 id="headerNome"></h1>
+      <div class="slogan" id="headerSlogan"></div>
+    </div>
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Alternar Modo Escuro">🌙</button>
+  </div>
+  <div class="header-meta" id="headerMeta"></div>
+  <div class="header-horario" id="headerHorario" style="display:none"></div>
+</header>
+
+<!-- CATEGORIA TABS -->
+<nav class="cat-nav" id="catNav"></nav>
+
+<!-- BUSCA -->
+<div class="search-bar">
+  <input type="text" class="search-input" id="searchInput" placeholder="Buscar no cardápio..." oninput="filtrarItens(this.value)">
+</div>
+
+<!-- CARDÁPIO -->
+<div class="container">
+  <div id="menuContent"></div>
+</div>
+
+<!-- VOLTAR AO TOPO -->
+<button class="btn-top" id="btnTop" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Voltar ao topo">↑</button>
+
+<!-- CART BAR -->
+<div class="cart-bar empty" id="cartBar">
+  <div class="cart-bar-left">
+    <span class="cart-count" id="cartCount">Carrinho vazio</span>
+    <span class="cart-total" id="cartTotal">R$ 0,00</span>
+  </div>
+  <button class="btn-checkout" id="btnCheckout" onclick="abrirModal()">Finalizar Pedido 🛒</button>
+</div>
+
+<!-- MODAL CHECKOUT -->
+<div class="modal-overlay" id="modalOverlay" onclick="fecharModalFora(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Finalizar Pedido</h2>
+      <button class="modal-close" onclick="fecharModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- STEPS -->
+      <div class="steps">
+        <button class="step-btn active" id="tab1" onclick="mudarStep(1)">🛒 Carrinho</button>
+        <button class="step-btn" id="tab2" onclick="mudarStep(2)">📍 Entrega</button>
+        <button class="step-btn" id="tab3" onclick="mudarStep(3)">💳 Pagamento</button>
+      </div>
+
+      <!-- STEP 1: CARRINHO -->
+      <div class="step-panel active" id="panel1">
+        <div class="resumo-list" id="resumoList"></div>
+        <div class="resumo-total"><span>Total:</span><span id="resumoTotal">R$ 0,00</span></div>
+        <button class="btn-send" style="background:var(--header-bg);margin-top:14px" onclick="mudarStep(2)">
+          Continuar → Dados de Entrega
+        </button>
+      </div>
+
+      <!-- STEP 2: ENTREGA -->
+      <div class="step-panel" id="panel2">
+        <div class="field">
+          <label>Nome Completo *</label>
+          <input type="text" id="fNome" placeholder="Seu nome completo">
+        </div>
+        <div class="field">
+          <label>Telefone / WhatsApp *</label>
+          <input type="tel" id="fTelefone" placeholder="(00) 00000-0000">
+        </div>
+        <div class="modo-entrega" id="modoEntrega">
+          <button type="button" class="modo-btn active" id="modoBtnEntrega" onclick="setModoEntrega('entrega')">🛵 Entrega</button>
+          <button type="button" class="modo-btn" id="modoBtnRetirada" onclick="setModoEntrega('retirada')">🏪 Retirar no local</button>
+        </div>
+        <div class="retirada-info" id="retiradaInfo" style="display:none"></div>
+
+        <div id="enderecoBox">
+        <div class="field-row">
+          <div class="field" style="flex:1.4">
+            <label>CEP *</label>
+            <input type="text" id="fCep" placeholder="00000-000" maxlength="9" inputmode="numeric" autocomplete="postal-code" oninput="onCepInput(this)">
+            <div class="cep-status" id="cepStatus"></div>
+          </div>
+          <div class="field" style="flex:1">
+            <label>Número *</label>
+            <input type="text" id="fNumero" placeholder="123" oninput="agendarCalculo()">
+          </div>
+        </div>
+        <div class="field">
+          <label>Rua / Avenida *</label>
+          <input type="text" id="fRua" placeholder="Nome da rua ou avenida" oninput="agendarCalculo()">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Bairro *</label>
+            <input type="text" id="fBairro" placeholder="Nome do bairro" oninput="agendarCalculo()">
+          </div>
+          <div class="field">
+            <label>Cidade</label>
+            <input type="text" id="fCidade" placeholder="Cidade" oninput="agendarCalculo()">
+          </div>
+        </div>
+        <div class="frete-box" id="freteBox"></div>
+
+        <!-- APARTAMENTO TOGGLE -->
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" id="aptoToggle" onchange="toggleApto(this.checked)">
+            <span class="slider"></span>
+          </label>
+          <span class="toggle-label">É apartamento / condomínio?</span>
+        </div>
+        <div class="apto-fields" id="aptoFields">
+          <div class="field-row">
+            <div class="field">
+              <label>Bloco</label>
+              <input type="text" id="fBloco" placeholder="Ex: Bloco A">
+            </div>
+            <div class="field">
+              <label>Andar</label>
+              <input type="text" id="fAndar" placeholder="Ex: 3º andar">
+            </div>
+            <div class="field">
+              <label>Número do Apto</label>
+              <input type="text" id="fApto" placeholder="Ex: 302">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Ponto de Referência</label>
+          <input type="text" id="fRef" placeholder="Ex: Próximo ao mercado X">
+        </div>
+        </div><!-- /enderecoBox -->
+        <div class="field">
+          <label>Observações do Pedido</label>
+          <textarea id="fObs" rows="2" placeholder="Sem cebola, ponto da carne, etc." style="resize:none;font-family:inherit;border:1.5px solid var(--border-dark);border-radius:8px;padding:10px 12px;font-size:0.9rem;width:100%;background:var(--bg-input);color:var(--text-main);"></textarea>
+        </div>
+        <div class="field-row" style="margin-top:4px">
+          <button class="btn-send" style="background:var(--header-bg)" onclick="mudarStep(3)">
+            Continuar → Forma de Pagamento
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: PAGAMENTO -->
+      <div class="step-panel" id="panel3">
+        <div class="field">
+          <label>Forma de Pagamento *</label>
+          <div class="pag-options">
+            <div class="pag-option" id="pag-dinheiro" onclick="selecionarPag('dinheiro')">
+              <div class="pag-icon">💵</div>
+              <div class="pag-label">Dinheiro</div>
+            </div>
+            <div class="pag-option" id="pag-credito" onclick="selecionarPag('credito')">
+              <div class="pag-icon">💳</div>
+              <div class="pag-label">Cartão Crédito</div>
+            </div>
+            <div class="pag-option" id="pag-debito" onclick="selecionarPag('debito')">
+              <div class="pag-icon">💳</div>
+              <div class="pag-label">Cartão Débito</div>
+            </div>
+            <div class="pag-option" id="pag-pix" onclick="selecionarPag('pix')">
+              <div class="pag-icon">📱</div>
+              <div class="pag-label">PIX</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TROCO (só dinheiro) -->
+        <div class="troco-box" id="trocoBox" style="display:none">
+          <div class="field" style="margin:0">
+            <label>Troco para quanto? (R$)</label>
+            <input type="text" id="fTroco" placeholder='Ex: 50,00 ou "Não preciso de troco"'>
+          </div>
+        </div>
+
+        <!-- PIX INFO -->
+        <div class="pix-box" id="pixBox" style="display:none">
+          <div class="pix-chave-label">Chave PIX</div>
+          <div class="pix-chave" id="pixChave"></div>
+          <div class="pix-nome" id="pixNome"></div>
+          <div class="pix-aviso">⚠️ Após realizar o pagamento, envie o comprovante pelo WhatsApp para confirmar o pedido.</div>
+        </div>
+
+        <!-- RESUMO FINAL -->
+        <div style="background:var(--bg-resumo);border-radius:10px;padding:12px 14px;margin:16px 0;font-size:0.85rem;border:1px solid var(--border-color)">
+          <div style="font-weight:800;color:var(--text-main);margin-bottom:8px">Resumo Final</div>
+          <div id="finalResumo"></div>
+          <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:var(--accent);margin-top:8px;padding-top:8px;border-top:1px solid var(--border-color)">
+            <span>Total:</span><span id="finalTotal">R$ 0,00</span>
+          </div>
+        </div>
+
+        <button class="btn-send" onclick="enviarPedido()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.556 4.116 1.527 5.843L0 24l6.335-1.652A11.954 11.954 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.65-.52-5.165-1.426l-.371-.221-3.76.982.998-3.648-.243-.385A9.935 9.935 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+          Enviar Pedido pelo WhatsApp
+        </button>
+      </div>
+
+    </div><!-- /modal-body -->
+  </div><!-- /modal -->
+</div><!-- /modal-overlay -->
+
+<!-- MODAL DE ADICIONAIS -->
+<div class="modal-adic" id="modalAdic">
+  <div class="modal-adic-content">
+    <div class="adic-header">
+      <div class="adic-title" id="adicTitle">Escolha os Adicionais</div>
+      <button class="adic-close" onclick="fecharModalAdic()">×</button>
+    </div>
+    <div id="adicList"></div>
+    <div class="adic-footer">
+      <button class="adic-btn-add" onclick="confirmarAdicionais()">Confirmar e Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EMPRESA = {"nome":"Cardapio PDV","slogan":"Os melhores lanches da cidade 🍔","logo":"","cor":"#263238","endereco":"Rua Doutor Oswaldo A. Palhares — Jardim Tókio","cidade":"Londrina / PR","cep":"86063-040","rua":"Rua Doutor Oswaldo A. Palhares","numero":"","bairro":"Jardim Tókio","cidadeNome":"Londrina","uf":"PR","lat":-23.3126874,"lng":-51.1942625,"whatsapp":"43996133215","pix":"","pixNome":"","horario":"","taxa":"","valorKm":2,"minimo":6,"raio":0,"retirada":true,"csvUrl":"https://docs.google.com/spreadsheets/d/1TTtC8IoZ7nVWl2TlIDIWBkku32AfikawwYwN5QViE0M/export?format=csv\u0026gid=1579213711","csvUrlAdic":"https://docs.google.com/spreadsheets/d/1aC69SpGIEBUPbo5TTyc0vaOxStNqCNypNaQJhsR5Hkg/export?format=csv\u0026gid=1884732677"};
+let CARDAPIO = [];
+let ADICIONAIS = [];
+const DATA_MODE = "csv";
+
+async function fetchJSON(url, ms) {
+    const ctrl = new AbortController();
+    const t = setTimeout(function () { ctrl.abort(); }, ms || 9000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+async function viaCEP(cep) {
+    cep = String(cep || '').replace(/\D/g, '');
+    if (cep.length !== 8) return null;
+    try {
+      const d = await fetchJSON('https://viacep.com.br/ws/' + cep + '/json/', 8000);
+      if (!d || d.erro) return null;
+      return { rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade || '', uf: d.uf || '' };
+    } catch (e) { return null; }
+  }
+async function nominatim(q, extra) {
+    const qs = 'format=json&limit=1&countrycodes=br&' + (extra || ('q=' + encodeURIComponent(q)));
+    try {
+      const arr = await fetchJSON('https://nominatim.openstreetmap.org/search?' + qs, 9000);
+      if (arr && arr.length) return { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
+    } catch (e) {}
+    return null;
+  }
+async function geocodeBR(a) {
+    const cep = String(a.cep || '').replace(/\D/g, '');
+    const uf = a.uf || '';
+    let r = null;
+    if (a.rua && a.cidade) {
+      r = await nominatim((a.numero ? a.numero + ' ' : '') + a.rua + ', ' + a.cidade + ', ' + uf + ', Brasil');
+      if (r) { r.precisao = 'endereco'; return r; }
+      r = await nominatim(a.rua + ', ' + a.cidade + ', ' + uf + ', Brasil');
+      if (r) { r.precisao = 'rua'; return r; }
+    }
+    if (cep.length === 8) {
+      try {
+        const d = await fetchJSON('https://brasilapi.com.br/api/cep/v2/' + cep, 9000);
+        const c = d && d.location && d.location.coordinates;
+        if (c && c.latitude && c.longitude) return { lat: parseFloat(c.latitude), lng: parseFloat(c.longitude), precisao: 'cep' };
+      } catch (e) {}
+      r = await nominatim('', 'postalcode=' + cep.slice(0, 5) + '-' + cep.slice(5));
+      if (r) { r.precisao = 'cep'; return r; }
+    }
+    if (a.bairro && a.cidade) {
+      r = await nominatim(a.bairro + ', ' + a.cidade + ', ' + uf + ', Brasil');
+      if (r) { r.precisao = 'bairro'; return r; }
+    }
+    return null;
+  }
+function haversine(a, b) {
+    const R = 6371, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    const x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+async function rotaKm(o, d) {
+    try {
+      const j = await fetchJSON('https://router.project-osrm.org/route/v1/driving/' + o.lng + ',' + o.lat + ';' + d.lng + ',' + d.lat + '?overview=false', 9000);
+      if (j && j.routes && j.routes[0]) return { km: j.routes[0].distance / 1000, min: j.routes[0].duration / 60, estimado: false };
+    } catch (e) {}
+    return { km: haversine(o, d) * 1.35, min: null, estimado: true };
+  }
+function calcFrete(km, cfg) {
+    const bruto = km * (cfg.valorKm || 0);
+    let taxa = Math.max(cfg.minimo || 0, bruto);
+    taxa = Math.round(taxa * 100) / 100;
+    return { taxa: taxa, minAplicado: (cfg.minimo || 0) > bruto, fora: (cfg.raio || 0) > 0 && km > cfg.raio };
+  }
+
+// ── CATEGORIA ICONS & CORES ──
+const CAT_ICONS = {
+  'Hot Dog':'🌭','Hambúrguer':'🍔','X-Tudo':'🍔','Frango':'🍗',
+  'Calabresa':'🌶️','Adicionais':'➕','Batatas':'🍟','Combos':'🎁',
+  'Bebidas':'🥤','PORÇOES':'🍽️','Porções':'🍽️','Outros':'🍽️'
+};
+const CAT_COLORS = {
+  'Hot Dog':'#e65100','Hambúrguer':'#4e342e','X-Tudo':'#4e342e',
+  'Frango':'#f57f17','Calabresa':'#b71c1c','Adicionais':'#546e7a',
+  'Batatas':'#f9a825','Combos':'#6a1b9a','Bebidas':'#1565c0',
+  'PORÇOES':'#2e7d32','Porções':'#2e7d32','Outros':'#555'
+};
+
+// ── CARRINHO ──
+let carrinho = {};  // { id: { item, qtd } }
+let pagamento = '';
+
+// ── PARSER DE CSV E MAPEAMENTO ──
+function parseCSVClient(str) {
+  const arr = []; let quote = false;
+  str = String(str || '').replace(/^\uFEFF/, '');
+  const primeiraLinha = str.split(/\r\n|\n|\r/, 1)[0] || '';
+  const separador = (primeiraLinha.split(';').length > primeiraLinha.split(',').length) ? ';' : ',';
+  for (let row = 0, col = 0, c = 0; c < str.length; c++) {
+    let cc = str[c], nc = str[c+1];
+    arr[row] = arr[row] || []; arr[row][col] = arr[row][col] || '';
+    if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+    if (cc == '"') { quote = !quote; continue; }
+    if ((cc == separador || (separador === ';' && cc === '\t')) && !quote) { ++col; continue; }
+    if (cc == '\r' && nc == '\n' && !quote) { ++row; col = 0; ++c; continue; }
+    if (cc == '\n' && !quote) { ++row; col = 0; continue; }
+    if (cc == '\r' && !quote) { ++row; col = 0; continue; }
+    arr[row][col] += cc;
+  }
+  if (arr.length === 0) return [];
+  const headers = arr[0].map(h => h.replace(/^\uFEFF/, '').trim());
+  const json = [];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i].length === 1 && arr[i][0] === '') continue;
+    const obj = {};
+    for (let j = 0; j < headers.length; j++) { obj[headers[j]] = (arr[i][j] || '').trim(); }
+    json.push(obj);
+  }
+  return json;
+}
+
+function findValClient(row, keys) {
+  const normalizadas = keys.map(k => k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+  const k = Object.keys(row).find(key => normalizadas.includes(key.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
+  return k ? row[k] : '';
+}
+
+function convertDriveURLClient(url) {
+  if (!url || url === 'NaN' || url === 'nan') return '';
+  url = url.trim();
+  if (url.includes('drive.google.com')) {
+    const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+  }
+  return url;
+}
+
+function mapRowsToCardapio(rows) {
+  return rows.filter(r => r.Produto || r.produto || findValClient(r, ['produto','nome']))
+    .map((r, idx) => {
+      const precoVal = findValClient(r, ['preco', 'preço', 'valor']);
+      const precoStr = (precoVal || '0').toString().replace(',', '.').replace(/[^0-9.-]/g, '');
+      const img = findValClient(r, ['imagemurl', 'imagem', 'foto', 'url']);
+      const adic = findValClient(r, ['adicionais', 'adicional']);
+      return {
+        id: idx + 1,
+        categoria:    (findValClient(r, ['categoria']) || 'Outros').toString().trim(),
+        subcategoria: (findValClient(r, ['subcategoria']) || '').toString().trim(),
+        nome:         (findValClient(r, ['produto', 'nome']) || '').toString().trim(),
+        descricao:    (findValClient(r, ['descrição', 'descricao']) || '').toString().trim(),
+        preco:        parseFloat(precoStr) || 0,
+        imagem:       convertDriveURLClient(img.toString().trim()),
+        temAdicionais: adic.toString().toLowerCase().trim() === 'sim'
+      };
+    });
+}
+
+function mapRowsToAdicionais(rows) {
+  return rows.filter(r => Object.keys(r).length > 0)
+    .map((r, idx) => {
+      const precoVal = findValClient(r, ['preco', 'preço', 'valor']);
+      const precoStr = (precoVal || '0').toString().replace(',', '.').replace(/[^0-9.-]/g, '');
+      const img = findValClient(r, ['imagemurl', 'imagem', 'foto', 'url']);
+      const nomePossivel = findValClient(r, ['nome', 'produto', 'adicional', 'adicionais', 'item']);
+      return {
+        id: idx + 1,
+        nome: (nomePossivel || Object.values(r)[0] || '').toString().trim(),
+        preco: parseFloat(precoStr) || 0,
+        imagem: convertDriveURLClient(img.toString().trim())
+      };
+    }).filter(a => a.nome !== '');
+}
+
+function candidatosCSV(url) {
+  const lista = [];
+  try {
+    const u = new URL(url);
+    const marca = '/spreadsheets/d/';
+    const i = u.pathname.indexOf(marca);
+    if (i !== -1) {
+      const resto = u.pathname.slice(i + marca.length).split('/');
+      const id = resto[0];
+      if (id && id !== 'e') {
+        const gid = u.searchParams.get('gid') || '0';
+        lista.push('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(gid));
+      }
+    }
+  } catch (_) {}
+  lista.push(url);
+  return lista;
+}
+
+async function buscarCSVTexto(url) {
+  let ultimoErro = null;
+  const tentativas = candidatosCSV(url);
+  for (let i = 0; i < tentativas.length; i++) {
+    try {
+      const r = await fetch(tentativas[i], { cache: 'no-store' });
+      if (!r.ok) { ultimoErro = new Error('HTTP ' + r.status); continue; }
+      const t = await r.text();
+      const ini = t.trim().slice(0, 15).toLowerCase();
+      if (!t.trim() || ini.indexOf('<!doctype') === 0 || ini.indexOf('<html') === 0) { ultimoErro = new Error('O link não retornou CSV público.'); continue; }
+      return t;
+    } catch (e) { ultimoErro = e; }
+  }
+  throw new Error('Não foi possível acessar a planilha. Verifique se ela está compartilhada como "Qualquer pessoa com o link" ou publicada na web como CSV.' + (ultimoErro && ultimoErro.message ? ' (' + ultimoErro.message + ')' : ''));
+}
+
+async function carregarDadosDinamicos() {
+  try {
+    if (DATA_MODE === 'xlsxHosted') {
+      // Busca o cardapio.xlsx hospedado junto no Netlify
+      const res = await fetch('./cardapio.xlsx');
+      if (!res.ok) throw new Error('Arquivo cardapio.xlsx não encontrado no servidor.');
+      const buf = await res.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+      const wsCardapio = wb.Sheets[wb.SheetNames[0]];
+      CARDAPIO = mapRowsToCardapio(XLSX.utils.sheet_to_json(wsCardapio));
+      const nomeAba = wb.SheetNames.find(n => n.toUpperCase() === 'ADICIONAIS') || (wb.SheetNames.length > 1 ? wb.SheetNames[1] : null);
+      if (nomeAba) ADICIONAIS = mapRowsToAdicionais(XLSX.utils.sheet_to_json(wb.Sheets[nomeAba]));
+    } else {
+      // modo 'csv'
+      const text = await buscarCSVTexto(EMPRESA.csvUrl);
+      CARDAPIO = mapRowsToCardapio(parseCSVClient(text));
+      if (!CARDAPIO.length) throw new Error('CSV carregado, mas nenhum produto foi encontrado. Confira as colunas Produto, Categoria e Preço.');
+      if (EMPRESA.csvUrlAdic) {
+        try { ADICIONAIS = mapRowsToAdicionais(parseCSVClient(await buscarCSVTexto(EMPRESA.csvUrlAdic))); } catch (_) { ADICIONAIS = []; }
+      }
+    }
+  } catch (e) {
+    console.error(e);
+      document.getElementById('menuContent').innerHTML = '<div style="text-align:center;padding:50px;color:#ef5350"><span style="font-size:2.5rem">❌</span><p style="margin-top:10px;font-weight:bold">Erro ao carregar o cardápio atualizado.</p><p style="font-size:.8rem;color:var(--text-muted)">' + esc(e.message) + '</p><p style="font-size:.8rem;color:var(--text-muted)">No Google Sheets, use Arquivo → Compartilhar → Publicar na Web → CSV. Depois gere novamente o HTML.</p></div>';
+    throw e;
+  }
+}
+
+// ── INICIALIZAR ──
+window.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
+  renderHeader();
+  initEntrega();
+  
+  if (typeof DATA_MODE !== 'undefined' && DATA_MODE !== 'static') {
+    document.getElementById('menuContent').innerHTML = '<div style="text-align:center;padding:50px"><span style="font-size:2.5rem">⏳</span><p style="margin-top:10px; color:var(--text-sub); font-weight:bold;">Carregando cardápio...</p></div>';
+    try {
+      await carregarDadosDinamicos();
+    } catch(e) { return; }
+  }
+  
+  renderCategoriaTabs();
+  renderMenu(CARDAPIO);
+  
+  // Mostrar botão voltar ao topo no scroll
+  window.addEventListener('scroll', () => {
+    const btn = document.getElementById('btnTop');
+    if(window.scrollY > 300) btn.classList.add('show');
+    else btn.classList.remove('show');
+  });
+});
+
+// ── TEMA ──
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') document.body.classList.add('dark-mode');
+  updateThemeIcon();
+}
+function toggleTheme() {
+  document.body.classList.toggle('dark-mode');
+  const isDark = document.body.classList.contains('dark-mode');
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  updateThemeIcon();
+}
+function updateThemeIcon() {
+  const isDark = document.body.classList.contains('dark-mode');
+  document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+}
+
+
+function catIcon(c) { return CAT_ICONS[c] || '🍽️'; }
+function catColor(c) { return CAT_COLORS[c] || '#c62828'; }
+
+// ── HEADER ──
+  function renderHeader() {
+  document.title = EMPRESA.nome + ' — Cardápio';
+  document.getElementById('headerNome').textContent = EMPRESA.nome;
+  document.getElementById('headerSlogan').textContent = EMPRESA.slogan;
+    const logoArea = document.getElementById('headerLogoArea');
+    if (EMPRESA.logo) {
+    logoArea.innerHTML = '<img class="header-logo" src="' + esc(EMPRESA.logo) + '" alt="Logo" onerror="this.style.display=&apos;none&apos;">';
+  } else {
+    logoArea.innerHTML = '<div class="header-logo-placeholder">🍔</div>';
+  }
+  const meta = [];
+    if (EMPRESA.endereco) meta.push('<span class="meta-item">📍 ' + esc(EMPRESA.endereco) + (EMPRESA.cidade ? ' — ' + esc(EMPRESA.cidade) : '') + '</span>');
+    if (EMPRESA.whatsapp) meta.push('<span class="meta-item">📞 <a href="https://wa.me/' + esc(EMPRESA.whatsapp) + '">' + esc(formatarTel(EMPRESA.whatsapp)) + '</a></span>');
+    if (EMPRESA.taxa)     meta.push('<span class="meta-item">🛵 Entrega: ' + esc(EMPRESA.taxa) + '</span>');
+  else if (EMPRESA.valorKm > 0) meta.push('<span class="meta-item">🛵 Entrega: R$ ' + EMPRESA.valorKm.toFixed(2).replace('.',',') + '/km' + (EMPRESA.minimo > 0 ? ' (mín. R$ ' + EMPRESA.minimo.toFixed(2).replace('.',',') + ')' : '') + '</span>');
+  else if (EMPRESA.minimo > 0) meta.push('<span class="meta-item">🛵 Entrega a partir de R$ ' + EMPRESA.minimo.toFixed(2).replace('.',',') + '</span>');
+  document.getElementById('headerMeta').innerHTML = meta.join('');
+  if (EMPRESA.horario) {
+    const h = document.getElementById('headerHorario');
+    h.textContent = '🕐 ' + EMPRESA.horario;
+    h.style.display = 'block';
+  }
+}
+
+function formatarTel(n) {
+  if (n.length === 13) return '(' + n.slice(2,4) + ') ' + n.slice(4,9) + '-' + n.slice(9);
+  if (n.length === 11) return '(' + n.slice(0,2) + ') ' + n.slice(2,7) + '-' + n.slice(7);
+  return n;
+}
+
+// ── CATEGORIA TABS ──
+  function renderCategoriaTabs() {
+    const cats = [...new Set(CARDAPIO.map(i => i.categoria))];
+    const nav = document.getElementById('catNav');
+    nav.innerHTML = cats.map(c =>
+    '<button class="cat-tab" data-cat="' + esc(c) + '" onclick="scrollTocat(\'cat_' + c.replace(/[^a-z0-9]/gi,'_') + '\')">' +
+    catIcon(c) + ' ' + esc(c) + '</button>'
+    ).join('');
+  }
+
+function scrollTocat(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const offset = document.getElementById('catNav').offsetHeight + document.querySelector('.search-bar').offsetHeight + 8;
+  window.scrollTo({ top: el.offsetTop - offset, behavior: 'smooth' });
+}
+
+// ── RENDER MENU ──
+function renderMenu(items) {
+  const container = document.getElementById('menuContent');
+  const cats = [...new Set(items.map(i => i.categoria))];
+
+  if (items.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>Nenhum item encontrado.</p></div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  cats.forEach(cat => {
+    const catItems = items.filter(i => i.categoria === cat);
+    const secId = 'cat_' + cat.replace(/[^a-z0-9]/gi,'_');
+    const color = catColor(cat);
+    const icon  = catIcon(cat);
+
+    const sec = document.createElement('div');
+    sec.className = 'cat-section';
+    sec.id = secId;
+
+    let cardsHTML = catItems.map(item => {
+      // Always render placeholder behind; image floats on top absolutely
+      const placeholderHTML = '<div class="img-placeholder" style="background:' + color + '"><span>' + icon + '</span></div>';
+      const imgTag = item.imagem
+        ? '<img src="' + esc(item.imagem) + '" alt="" loading="lazy" onerror="this.style.display=&apos;none&apos;">' 
+        : '';
+      const imgHTML = placeholderHTML + imgTag;
+
+      let btnAdic = '';
+      if (item.temAdicionais) {
+        btnAdic = '<button class="btn-escolher-adic" onclick="abrirModalAdicPorId(' + item.id + ')">➕ Extras</button>';
+      }
+
+      return '<div class="item-card">' +
+        '<div class="item-img">' + imgHTML + '</div>' +
+        '<div class="item-body">' +
+          (item.subcategoria ? '<div class="item-sub">' + esc(item.subcategoria) + '</div>' : '<div class="item-sub">&nbsp;</div>') +
+          '<div class="item-nome">' + esc(item.nome) + '</div>' +
+          '<div class="item-desc">' + (item.descricao && item.descricao !== '-' ? esc(item.descricao) : '&nbsp;') + '</div>' +
+          '<div class="item-footer">' +
+            '<span class="item-preco">R$ ' + item.preco.toFixed(2).replace('.',',') + '</span>' +
+            '<div class="item-actions">' +
+              btnAdic +
+              '<div class="qty-ctrl" id="q' + item.id + '">' +
+                '<button class="qty-btn" onclick="removerItem(' + item.id + ')">−</button>' +
+                '<span class="qty-num" id="n' + item.id + '">0</span>' +
+                '<button class="qty-btn add" onclick="adicionarItem(' + item.id + ')">+</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    sec.innerHTML =
+      '<div class="cat-header">' +
+        '<span class="icon">' + icon + '</span>' +
+        '<h2>' + esc(cat) + '</h2>' +
+        '<span class="cat-badge">' + catItems.length + '</span>' +
+      '</div>' +
+      '<div class="items-grid">' + cardsHTML + '</div>';
+
+    container.appendChild(sec);
+  });
+
+  // Highlight active tab on scroll
+  setupScrollSpy();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ── BUSCA ──
+function filtrarItens(q) {
+  if (!q.trim()) { renderMenu(CARDAPIO); return; }
+  const t = q.toLowerCase();
+  const filtered = CARDAPIO.filter(i =>
+    i.nome.toLowerCase().includes(t) ||
+    (i.descricao && i.descricao.toLowerCase().includes(t)) ||
+    i.categoria.toLowerCase().includes(t)
+  );
+  renderMenu(filtered);
+  // Restore quantities in UI
+  Object.values(carrinho).forEach(({ item, qtd }) => {
+    const nel = document.getElementById('n' + item.id);
+    const qel = document.getElementById('q' + item.id);
+    if (nel) { nel.textContent = qtd; if (qtd > 0) qel && qel.classList.add('active'); }
+  });
+}
+
+// ── CARRINHO LOGIC ──
+let modalItemAtual = null;
+
+function getQtdItem(id) {
+  return Object.values(carrinho)
+    .filter(c => c.item.id === id)
+    .reduce((s, c) => s + c.qtd, 0);
+}
+
+function adicionarItem(id) {
+  const item = CARDAPIO.find(i => i.id === id);
+  if (!item) return;
+  adicionarCartId(id + '_none', item, []);
+}
+
+function abrirModalAdicPorId(id) {
+  const item = CARDAPIO.find(i => i.id === id);
+  if (item && ADICIONAIS && ADICIONAIS.length > 0) {
+    abrirModalAdic(item);
+  }
+}
+
+function adicionarCartId(cartId, item, adicionais) {
+  if (!carrinho[cartId]) carrinho[cartId] = { item, qtd: 0, adicionais: adicionais };
+  carrinho[cartId].qtd++;
+  atualizarUI(item.id);
+  atualizarCartBar();
+}
+
+function removerItem(id) {
+  const chaves = Object.keys(carrinho).filter(k => carrinho[k].item.id === id);
+  if (chaves.length === 0) return;
+  const lastKey = chaves[chaves.length - 1]; // remove a última instância adicionada
+  removerCartId(lastKey);
+}
+
+function removerCartId(cartId) {
+  if (!carrinho[cartId]) return;
+  const itemId = carrinho[cartId].item.id;
+  carrinho[cartId].qtd--;
+  if (carrinho[cartId].qtd === 0) delete carrinho[cartId];
+  atualizarUI(itemId);
+  atualizarCartBar();
+}
+
+function atualizarUI(id) {
+  const nel = document.getElementById('n' + id);
+  const qel = document.getElementById('q' + id);
+  const qtd = getQtdItem(id);
+  if (nel) nel.textContent = qtd;
+  if (qel) { qtd > 0 ? qel.classList.add('active') : qel.classList.remove('active'); }
+}
+
+function calcTotalItem(c) {
+  let val = c.item.preco;
+  c.adicionais.forEach(a => val += a.preco);
+  return val * c.qtd;
+}
+
+function atualizarCartBar() {
+  const items = Object.values(carrinho);
+  const totalQtd = items.reduce((s,v) => s + v.qtd, 0);
+  const totalVal = items.reduce((s,v) => s + calcTotalItem(v), 0);
+  const bar = document.getElementById('cartBar');
+  document.getElementById('cartCount').textContent = totalQtd > 0 ? totalQtd + ' ' + (totalQtd === 1 ? 'item' : 'itens') + ' no carrinho' : 'Carrinho vazio';
+  document.getElementById('cartTotal').textContent = 'R$ ' + totalVal.toFixed(2).replace('.',',');
+  if (totalQtd > 0) {
+    bar.classList.remove('empty');
+    bar.classList.remove('pulse');
+    void bar.offsetWidth; // trigger reflow
+    bar.classList.add('pulse');
+  } else {
+    bar.classList.add('empty');
+  }
+}
+
+function abrirModalAdicPorId(id) {
+  const item = CARDAPIO.find(i => i.id == id);
+  if (item) abrirModalAdic(item);
+}
+
+// ── MODAL ADICIONAIS ──
+function abrirModalAdic(item) {
+  modalItemAtual = item;
+  document.getElementById('adicTitle').textContent = 'Adicionais para ' + item.nome;
+  const list = document.getElementById('adicList');
+  if (!ADICIONAIS || !ADICIONAIS.length) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:#888;">Nenhum adicional disponível no momento.</div>';
+    document.getElementById('modalAdic').classList.add('show');
+    return;
+  }
+  list.innerHTML = ADICIONAIS.map(a => {
+    return '<div class="adic-item">' +
+      '<div class="adic-item-info">' +
+        (a.imagem ? '<img src="'+esc(a.imagem)+'" class="adic-item-img" onerror="this.outerHTML=\'<div class=\\"adic-item-img\\" style=\\"background:#ddd\\"></div>\';">' : '<div class="adic-item-img" style="background:#ddd"></div>') +
+        '<div>' +
+          '<div class="adic-item-name">' + esc(a.nome) + '</div>' +
+          (a.preco > 0 ? '<div class="adic-item-price">+ R$ ' + a.preco.toFixed(2).replace('.',',') + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<input type="checkbox" class="adic-checkbox" value="' + a.id + '">' +
+    '</div>';
+  }).join('');
+  document.getElementById('modalAdic').classList.add('show');
+}
+
+function fecharModalAdic() {
+  document.getElementById('modalAdic').classList.remove('show');
+  modalItemAtual = null;
+}
+
+function confirmarAdicionais() {
+  if (!modalItemAtual) return;
+  const checks = document.querySelectorAll('.adic-checkbox:checked');
+  const adics = Array.from(checks).map(c => ADICIONAIS.find(a => a.id == c.value));
+  
+  // Create a unique cart key based on item id and selected additionals ids
+  const adicKeys = adics.map(a => a.id).sort().join('-');
+  const cartId = modalItemAtual.id + '_' + (adicKeys || 'none');
+  
+  adicionarCartId(cartId, modalItemAtual, adics);
+  fecharModalAdic();
+}
+
+// ── SCROLL SPY ──
+function setupScrollSpy() {
+  const cats = [...new Set(CARDAPIO.map(i => i.categoria))];
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const cat = e.target.querySelector('.cat-header h2').textContent;
+        document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        const tab = document.querySelector('[data-cat="' + cat + '"]');
+        if (tab) { tab.classList.add('active'); tab.scrollIntoView({ inline:'nearest', behavior:'smooth' }); }
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.cat-section').forEach(s => observer.observe(s));
+}
+
+// ── MODAL CARRINHO ──
+function abrirModal() {
+  if (Object.keys(carrinho).length === 0) { alert('Seu carrinho está vazio!'); return; }
+  mudarStep(1);
+  renderResumo();
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function fecharModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function fecharModalFora(e) {
+  if (e.target === document.getElementById('modalOverlay')) fecharModal();
+}
+
+function mudarStep(n) {
+  if (n === 3 && !validarStep2()) n = 2;
+  [1,2,3].forEach(i => {
+    document.getElementById('panel' + i).classList.toggle('active', i === n);
+    document.getElementById('tab'   + i).classList.toggle('active', i === n);
+  });
+  if (n === 1) renderResumo();
+  if (n === 3) renderFinalResumo();
+}
+
+// ── RESUMO CARRINHO ──
+function renderResumo() {
+  const list = document.getElementById('resumoList');
+  const items = Object.keys(carrinho).map(k => ({ cartId: k, ...carrinho[k] }));
+  if (items.length === 0) { list.innerHTML = '<p style="color:#aaa;text-align:center;font-size:0.85rem">Nenhum item.</p>'; return; }
+  let total = 0;
+  list.innerHTML = items.map(c => {
+    const sub = calcTotalItem(c);
+    total += sub;
+    const adicNames = c.adicionais.length > 0 ? '<div style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">+ ' + c.adicionais.map(a=>esc(a.nome)).join(', ') + '</div>' : '';
+    return '<div class="resumo-item" style="flex-wrap:wrap;">' +
+      '<div style="flex:1;min-width:150px;">' +
+        '<div class="resumo-nome">' + esc(c.item.nome) + '</div>' + adicNames +
+      '</div>' +
+      '<div class="resumo-ctrl">' +
+        '<button class="resumo-btn" onclick="removerCartIdModal(\'' + c.cartId + '\')">−</button>' +
+        '<span class="resumo-qtd">' + c.qtd + '</span>' +
+        '<button class="resumo-btn" onclick="adicionarCartIdModal(\'' + c.cartId + '\')">+</button>' +
+      '</div>' +
+      '<span class="resumo-sub">R$ ' + sub.toFixed(2).replace('.',',') + '</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('resumoTotal').textContent = 'R$ ' + total.toFixed(2).replace('.',',');
+}
+
+function adicionarCartIdModal(cartId) { adicionarCartId(cartId, carrinho[cartId].item, carrinho[cartId].adicionais); renderResumo(); }
+function removerCartIdModal(cartId)   { removerCartId(cartId);   renderResumo(); }
+
+function renderFinalResumo() {
+  const items = Object.values(carrinho);
+  let total = 0;
+  document.getElementById('finalResumo').innerHTML = items.map(c => {
+    const sub = calcTotalItem(c); total += sub;
+    const adicNames = c.adicionais.length > 0 ? '<div style="font-size:0.75rem;color:#777;padding-left:15px;">+ ' + c.adicionais.map(a=>esc(a.nome)).join(', ') + '</div>' : '';
+    return '<div style="margin-bottom:6px;">' +
+      '<div style="display:flex;justify-content:space-between;font-size:0.83rem">' +
+        '<span>' + c.qtd + 'x ' + esc(c.item.nome) + '</span>' +
+        '<span style="font-weight:700;color:#555">R$ ' + sub.toFixed(2).replace('.',',') + '</span>' +
+      '</div>' + adicNames +
+    '</div>';
+  }).join('');
+  if (modoEntrega === 'entrega' && FRETE_ATIVO && frete.calculado) {
+    document.getElementById('finalResumo').innerHTML += '<div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-dark)"><span>🛵 Entrega' + (frete.aCombinar ? '' : ' (' + fmtKm(frete.km) + ' km)') + '</span><span style="font-weight:700">' + (frete.aCombinar ? 'a combinar' : fmtMoeda(frete.taxa)) + '</span></div>';
+  } else if (modoEntrega === 'retirada') {
+    document.getElementById('finalResumo').innerHTML += '<div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-dark)"><span>🏪 Retirada no local</span><span style="font-weight:700">Grátis</span></div>';
+  }
+  document.getElementById('finalTotal').textContent = 'R$ ' + (total + taxaAtual()).toFixed(2).replace('.',',');
+}
+
+// ── PAGAMENTO ──
+function selecionarPag(tipo) {
+  pagamento = tipo;
+  ['dinheiro','credito','debito','pix'].forEach(t => {
+    document.getElementById('pag-' + t).classList.toggle('selected', t === tipo);
+  });
+  document.getElementById('trocoBox').style.display = tipo === 'dinheiro' ? 'block' : 'none';
+  const pixBox = document.getElementById('pixBox');
+  if (tipo === 'pix' && EMPRESA.pix) {
+    pixBox.style.display = 'block';
+    document.getElementById('pixChave').textContent = EMPRESA.pix;
+    document.getElementById('pixNome').textContent  = EMPRESA.pixNome ? 'Titular: ' + EMPRESA.pixNome : '';
+  } else {
+    pixBox.style.display = 'none';
+  }
+}
+
+// ── APTO TOGGLE ──
+function toggleApto(on) {
+  document.getElementById('aptoFields').classList.toggle('show', on);
+}
+
+// ── MASK CEP ──
+function maskCep(el) {
+  let v = el.value.replace(/\D/g,'');
+  if (v.length > 5) v = v.slice(0,5) + '-' + v.slice(5,8);
+  el.value = v;
+}
+
+// ── ENTREGA / FRETE (rota por CEP) ──
+const FRETE_ATIVO = (EMPRESA.valorKm > 0 || EMPRESA.minimo > 0);
+let modoEntrega = 'entrega';
+let frete = { calculado:false, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:'' };
+let empCoord = (EMPRESA.lat && EMPRESA.lng) ? { lat: EMPRESA.lat, lng: EMPRESA.lng } : null;
+let cliUF = '';
+let calcSeq = 0;
+let calcTimer = null;
+
+function val(id) { return document.getElementById(id).value.trim(); }
+function cepDigitos() { return document.getElementById('fCep').value.replace(/\D/g,''); }
+function fmtMoeda(n) { return 'R$ ' + n.toFixed(2).replace('.',','); }
+function fmtKm(n) { return n.toFixed(1).replace('.',','); }
+function taxaAtual() {
+  return (modoEntrega === 'entrega' && FRETE_ATIVO && frete.calculado && !frete.aCombinar) ? frete.taxa : 0;
+}
+
+function initEntrega() {
+  if (EMPRESA.retirada === false) document.getElementById('modoEntrega').style.display = 'none';
+  const loja = [EMPRESA.endereco, EMPRESA.cidade].filter(Boolean).join(' — ');
+  document.getElementById('retiradaInfo').innerHTML = '🏪 <b>Retire seu pedido na loja</b><br>' + esc(loja || 'Endereço da loja') + '<br><span>Sem taxa de entrega.</span>';
+  renderFreteBox();
+}
+
+function setModoEntrega(m) {
+  modoEntrega = m;
+  document.getElementById('modoBtnEntrega').classList.toggle('active', m === 'entrega');
+  document.getElementById('modoBtnRetirada').classList.toggle('active', m === 'retirada');
+  document.getElementById('enderecoBox').style.display = m === 'entrega' ? 'block' : 'none';
+  document.getElementById('retiradaInfo').style.display = m === 'retirada' ? 'block' : 'none';
+  renderFreteBox();
+  if (m === 'entrega' && FRETE_ATIVO && !frete.calculado && cepDigitos().length === 8) agendarCalculo(0);
+}
+
+function onCepInput(el) {
+  maskCep(el);
+  const d = cepDigitos();
+  if (d.length === 8) { buscarCepCliente(d); }
+  else { document.getElementById('cepStatus').textContent = ''; invalidarFrete(); }
+}
+
+function invalidarFrete() {
+  calcSeq++;
+  clearTimeout(calcTimer);
+  frete = { calculado:false, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:'' };
+  renderFreteBox();
+}
+
+async function buscarCepCliente(d) {
+  const st = document.getElementById('cepStatus');
+  st.textContent = '🔎 Buscando CEP…';
+  const r = await viaCEP(d);
+  if (cepDigitos() !== d) return;
+  if (!r) { st.textContent = '⚠️ CEP não localizado — preencha o endereço manualmente.'; agendarCalculo(300); return; }
+  if (r.rua) document.getElementById('fRua').value = r.rua;
+  if (r.bairro) document.getElementById('fBairro').value = r.bairro;
+  document.getElementById('fCidade').value = r.cidade || '';
+  cliUF = r.uf || '';
+  st.textContent = '✅ ' + [r.rua, r.bairro, (r.cidade || '') + '/' + (r.uf || '')].filter(Boolean).join(' — ');
+  if (!val('fNumero')) document.getElementById('fNumero').focus();
+  agendarCalculo(300);
+}
+
+function agendarCalculo(delay) {
+  invalidarFrete();
+  if (!FRETE_ATIVO || modoEntrega !== 'entrega') return;
+  if (cepDigitos().length !== 8) return;
+  frete.calculando = true;
+  renderFreteBox();
+  calcTimer = setTimeout(calcularEntrega, delay === undefined ? 900 : delay);
+}
+
+async function calcularEntrega() {
+  if (!FRETE_ATIVO || modoEntrega !== 'entrega') return;
+  const cep = cepDigitos();
+  if (cep.length !== 8) { renderFreteBox(); return; }
+  const seq = ++calcSeq;
+  frete = { calculado:false, calculando:true, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:'' };
+  renderFreteBox();
+  try {
+    if (!empCoord) {
+      empCoord = await geocodeBR({ rua:EMPRESA.rua, numero:EMPRESA.numero, bairro:EMPRESA.bairro, cidade:EMPRESA.cidadeNome, uf:EMPRESA.uf, cep:EMPRESA.cep });
+    }
+    if (!empCoord) throw new Error('Não foi possível localizar o endereço da loja no mapa.');
+    const dest = await geocodeBR({ rua:val('fRua'), numero:val('fNumero'), bairro:val('fBairro'), cidade:val('fCidade') || EMPRESA.cidadeNome, uf:cliUF || EMPRESA.uf, cep:cep });
+    if (seq !== calcSeq) return;
+    if (!dest) throw new Error('Não encontramos esse endereço no mapa. Confira o CEP e o número.');
+    const rota = await rotaKm(empCoord, dest);
+    if (seq !== calcSeq) return;
+    const f = calcFrete(rota.km, { valorKm:EMPRESA.valorKm, minimo:EMPRESA.minimo, raio:EMPRESA.raio });
+    frete = {
+      calculado:true, calculando:false, taxa:f.taxa, km:rota.km, minAplicado:f.minAplicado,
+      estimado: !!rota.estimado || dest.precisao === 'bairro' || dest.precisao === 'cep',
+      fora:f.fora, aCombinar:false, erro:''
+    };
+  } catch (e) {
+    if (seq !== calcSeq) return;
+    frete = { calculado:false, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:(e && e.message) || 'Falha ao calcular a entrega.' };
+  }
+  renderFreteBox();
+}
+
+function taxaACombinar() {
+  frete = { calculado:true, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:true, erro:'' };
+  renderFreteBox();
+}
+
+function renderFreteBox() {
+  const box = document.getElementById('freteBox');
+  if (!box) return;
+  if (modoEntrega !== 'entrega' || !FRETE_ATIVO) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  let h;
+  const regra = 'R$ ' + (EMPRESA.valorKm || 0).toFixed(2).replace('.',',') + ' por km' + (EMPRESA.minimo > 0 ? ' • mínimo R$ ' + EMPRESA.minimo.toFixed(2).replace('.',',') : '');
+  if (frete.calculando) {
+    h = '<div class="frete-line"><span class="spin"></span> Calculando a rota até você…</div>';
+  } else if (frete.calculado && frete.aCombinar) {
+    h = '<div class="frete-ok"><div class="frete-row"><span>🛵 Taxa de entrega</span><b>A combinar no WhatsApp</b></div></div>';
+  } else if (frete.calculado && frete.fora) {
+    h = '<div class="frete-bad">🚫 Fora da área de entrega: ' + fmtKm(frete.km) + ' km (máximo ' + fmtKm(EMPRESA.raio) + ' km). Escolha “Retirar no local”.</div>';
+  } else if (frete.calculado) {
+    h = '<div class="frete-ok">' +
+      '<div class="frete-row"><span>🛣️ Distância de carro' + (frete.estimado ? ' (aprox.)' : '') + '</span><b>' + fmtKm(frete.km) + ' km</b></div>' +
+      '<div class="frete-row"><span>🛵 Taxa de entrega</span><b>' + fmtMoeda(frete.taxa) + '</b></div>' +
+      '<div class="frete-note">' + (frete.minAplicado ? 'Aplicado o valor mínimo da corrida. ' : '') + regra + '</div></div>';
+  } else if (frete.erro) {
+    h = '<div class="frete-bad">⚠️ ' + esc(frete.erro) + '</div>' +
+      '<div class="frete-actions"><button type="button" class="frete-btn" onclick="calcularEntrega()">🔄 Tentar novamente</button>' +
+      '<button type="button" class="frete-btn alt" onclick="taxaACombinar()">Combinar taxa no WhatsApp</button></div>';
+  } else {
+    h = '<div class="frete-hint">📍 Informe o CEP e o número para calcular a taxa de entrega automaticamente.<br>' + regra + '</div>';
+  }
+  box.innerHTML = h;
+}
+
+// ── VALIDAR STEP 2 ──
+function validarStep2() {
+  const req = { fNome:'Nome', fTelefone:'Telefone' };
+  if (modoEntrega === 'entrega') {
+    if (FRETE_ATIVO) req.fCep = 'CEP';
+    req.fRua = 'Rua'; req.fNumero = 'Número'; req.fBairro = 'Bairro';
+  }
+  for (const [id, label] of Object.entries(req)) {
+    if (!document.getElementById(id).value.trim()) {
+      alert('Preencha o campo: ' + label);
+      document.getElementById(id).focus();
+      return false;
+    }
+  }
+  if (modoEntrega === 'entrega' && FRETE_ATIVO) {
+    if (cepDigitos().length !== 8) { alert('Informe um CEP válido (8 dígitos).'); document.getElementById('fCep').focus(); return false; }
+    if (frete.calculando) { alert('Aguarde, estamos calculando a taxa de entrega…'); return false; }
+    if (!frete.calculado) { calcularEntrega(); alert('Calculando a taxa de entrega. Confira o valor e continue.'); return false; }
+    if (frete.fora) { alert('Endereço fora da área de entrega. Escolha “Retirar no local”.'); return false; }
+  }
+  return true;
+}
+
+// ── ENVIAR PEDIDO ──
+function enviarPedido() {
+  if (!pagamento) { alert('Selecione a forma de pagamento!'); return; }
+  if (Object.keys(carrinho).length === 0) { alert('Carrinho vazio!'); return; }
+
+  const nome    = document.getElementById('fNome').value.trim();
+  const tel     = document.getElementById('fTelefone').value.trim();
+  const rua     = document.getElementById('fRua').value.trim();
+  const num     = document.getElementById('fNumero').value.trim();
+  const bairro  = document.getElementById('fBairro').value.trim();
+  const cep     = document.getElementById('fCep').value.trim();
+  const bloco   = document.getElementById('fBloco').value.trim();
+  const andar   = document.getElementById('fAndar').value.trim();
+  const apto    = document.getElementById('fApto').value.trim();
+  const ref     = document.getElementById('fRef').value.trim();
+  const obs     = document.getElementById('fObs').value.trim();
+  const troco   = document.getElementById('fTroco').value.trim();
+  const isApto  = document.getElementById('aptoToggle').checked;
+
+  if (!validarStep2()) { mudarStep(2); return; }
+
+  const pagLabels = { dinheiro:'Dinheiro', credito:'Cartão de Crédito', debito:'Cartão de Débito', pix:'PIX' };
+  const pagLabel  = pagLabels[pagamento] || pagamento;
+
+  const items = Object.values(carrinho);
+  let total = 0;
+
+  let msg = '🛒 *NOVO PEDIDO — ' + EMPRESA.nome.toUpperCase() + '* 🛒\n\n';
+  msg += '📋 *ITENS DO PEDIDO:*\n';
+  items.forEach(c => {
+    const sub = calcTotalItem(c); total += sub;
+    msg += '🔹 ' + c.qtd + 'x *' + c.item.nome + '* — R$ ' + sub.toFixed(2).replace('.',',') + '\n';
+    if (c.adicionais && c.adicionais.length > 0) {
+      msg += '   ➕ _Adicionais: ' + c.adicionais.map(a => a.nome).join(', ') + '_\n';
+    }
+  });
+  const taxaMsg = taxaAtual();
+  if (modoEntrega === 'entrega' && FRETE_ATIVO) {
+    msg += '\n🧾 Subtotal: R$ ' + total.toFixed(2).replace('.',',');
+    msg += frete.aCombinar ? '\n🛵 Taxa de entrega: *a combinar*' : '\n🛵 Taxa de entrega: R$ ' + taxaMsg.toFixed(2).replace('.',',');
+  }
+  msg += '\n💰 *TOTAL DO PEDIDO: R$ ' + (total + taxaMsg).toFixed(2).replace('.',',') + '*' + (frete.aCombinar && modoEntrega === 'entrega' ? ' (sem entrega)' : '') + '\n';
+  msg += '\n➖ ➖ ➖ ➖ ➖ ➖ ➖ ➖ ➖\n\n';
+  msg += '👤 *DADOS DO CLIENTE*\n';
+  msg += '👤 Nome: ' + nome + '\n';
+  msg += '📞 Telefone: ' + tel + '\n\n';
+  if (modoEntrega === 'retirada') {
+    msg += '🏪 *RETIRADA NO LOCAL*\n';
+    msg += '📍 ' + [EMPRESA.endereco, EMPRESA.cidade].filter(Boolean).join(' — ') + '\n';
+  } else {
+  msg += '📍 *ENDEREÇO DE ENTREGA*\n';
+  msg += '🏠 Rua: ' + rua + ', ' + num + '\n';
+  msg += '🏘️ Bairro: ' + bairro + '\n';
+  if (cep)   msg += '📮 CEP: ' + cep + '\n';
+  if (isApto) {
+    msg += '🏢 Condomínio/Apto:\n';
+    if (bloco) msg += '  • Bloco: ' + bloco + '\n';
+    if (andar) msg += '  • Andar: ' + andar + '\n';
+    if (apto)  msg += '  • Apto: ' + apto + '\n';
+  }
+  if (ref)   msg += '📌 Ref: ' + ref + '\n';
+  const cidadeCli = document.getElementById('fCidade').value.trim();
+  if (cidadeCli) msg += '🏙️ Cidade: ' + cidadeCli + '\n';
+  if (FRETE_ATIVO && frete.calculado && !frete.aCombinar) msg += '🛣️ Distância: ' + fmtKm(frete.km) + ' km' + (frete.estimado ? ' (aprox.)' : '') + '\n';
+  msg += '🗺️ Mapa: https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([rua + ', ' + num, bairro, cidadeCli, cep].filter(Boolean).join(', ')) + '\n';
+  }
+  msg += '\n💳 *FORMA DE PAGAMENTO*\n';
+  msg += '💵 Tipo: *' + pagLabel + '*\n';
+  if (pagamento === 'dinheiro' && troco) msg += '🪙 Troco para: R$ ' + troco + '\n';
+  if (pagamento === 'pix') msg += '📱 PIX Loja: ' + (EMPRESA.pix || '—') + '\n⚠️ _Lembrete: Enviar comprovante!_\n';
+  if (obs)   msg += '\n📝 *OBSERVAÇÕES:*\n_' + obs + '_\n';
+
+  let fone = (EMPRESA.whatsapp || '').replace(/\D/g, '');
+  if (fone.length === 10 || fone.length === 11) {
+    fone = '55' + fone;
+  }
+  window.open('https://web.whatsapp.com/send?phone=' + fone + '&text=' + encodeURIComponent(msg), '_blank');
+}
+
+</script>
+</body></html>

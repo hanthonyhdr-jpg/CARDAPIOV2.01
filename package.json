@@ -1,0 +1,15 @@
+{
+  "name": "gerador-cardapios-multi-clientes",
+  "version": "1.0.0",
+  "description": "Sistema de gestão e geração de cardápios online para múltiplos clientes",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "dotenv": "^16.4.7"
+  }
+}

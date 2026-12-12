@@ -1,0 +1,3374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚙️ Gerador de Cardápio Digital — Erick Lanches</title>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script>if (!window.XLSX) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\\/script>');</script>
+  <script src="vendor/jszip.min.js"></script>
+  <script>if (!window.JSZip) document.write('<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"><\\/script>');</script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: radial-gradient(circle at 85% -10%, rgba(198,40,40,.2), transparent 32rem), #0f1728; color: #eee; min-height: 100vh; }
+
+    /* ── HEADER ── */
+    .gen-header {
+      background: radial-gradient(circle at 80% -20%, rgba(239,83,80,.35), transparent 35%), linear-gradient(135deg, #1f2937, #111827);
+      padding: 26px 24px 24px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .gen-header h1 { font-size: clamp(1.45rem, 3vw, 2.1rem); letter-spacing: -.02em; margin-bottom: 7px; }
+    .gen-header p  { font-size: 0.9rem; opacity: 0.8; }
+
+    /* ── LAYOUT ── */
+    .gen-body { max-width: 860px; margin: 30px auto; padding: 0 16px 60px; }
+
+    /* ── CARDS ── */
+    .card {
+      background: #16213e; border-radius: 14px; padding: 22px 24px; margin-bottom: 22px;
+      border: 1px solid #0f3460; box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+    .card-title {
+      font-size: 1rem; font-weight: 700; color: #ef9a9a; letter-spacing: 0.5px;
+      margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ── FORM ELEMENTS ── */
+    .form-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .form-group { flex: 1; min-width: 200px; margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.78rem; color: #aaa; margin-bottom: 5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input {
+      width: 100%; background: #0f3460; border: 1px solid #1a4a8a; color: #eee;
+      padding: 10px 13px; border-radius: 8px; font-size: 0.92rem; transition: border-color 0.2s;
+    }
+    .form-group input:focus { outline: none; border-color: #ef5350; }
+    .form-group input::placeholder { color: #555; }
+
+    /* ── FILE UPLOAD ── */
+    .upload-zone {
+      border: 2px dashed #1a4a8a; border-radius: 10px; padding: 28px;
+      text-align: center; cursor: pointer; transition: all 0.25s; margin-bottom: 14px;
+    }
+    .upload-zone:hover { border-color: #ef5350; background: rgba(198,40,40,0.05); }
+    .upload-zone input { display: none; }
+    .upload-zone .icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .upload-zone p { font-size: 0.88rem; color: #aaa; }
+    .upload-zone strong { color: #ef9a9a; }
+
+    /* ── STATUS BADGE ── */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+      border-radius: 20px; font-size: 0.82rem; font-weight: 700; margin-top: 10px;
+    }
+    .status-ok   { background: rgba(46,125,50,0.25); color: #81c784; border: 1px solid #2e7d32; }
+    .status-wait { background: rgba(255,152,0,0.15); color: #ffb74d; border: 1px solid #e65100; }
+
+    /* ── PREVIEW TABLE ── */
+    .preview-wrap { max-height: 280px; overflow-y: auto; margin-top: 14px; border-radius: 8px; border: 1px solid #0f3460; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    thead th { background: #0f3460; color: #ef9a9a; padding: 8px 10px; text-align: left; position: sticky; top: 0; }
+    tbody tr { border-bottom: 1px solid #0f3460; transition: background 0.15s; }
+    tbody tr:hover { background: rgba(255,255,255,0.04); }
+    tbody td { padding: 7px 10px; color: #ccc; }
+    .cat-chip {
+      display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 0.73rem;
+      font-weight: 700; background: rgba(198,40,40,0.3); color: #ef9a9a;
+    }
+
+    /* ── GENERATE BUTTON ── */
+    .btn-generate {
+      width: 100%; padding: 18px; background: linear-gradient(135deg, #c62828, #e53935);
+      color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: 800;
+      cursor: pointer; transition: all 0.25s; letter-spacing: 0.5px;
+      box-shadow: 0 4px 20px rgba(198,40,40,0.4);
+    }
+    .btn-generate:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(198,40,40,0.5); }
+    .btn-generate:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-generate:active { transform: translateY(0); }
+
+    /* ── INFO BOX ── */
+    .info-box {
+      background: rgba(255,152,0,0.1); border: 1px solid rgba(255,152,0,0.3);
+      border-radius: 8px; padding: 12px 16px; font-size: 0.83rem; color: #ffb74d; margin-bottom: 14px;
+    }
+    .info-box strong { color: #ffd54f; }
+
+    /* ── STATS ROW ── */
+    .stats-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+    .stat-chip {
+      flex: 1; min-width: 100px; background: #0f3460; border-radius: 8px; padding: 10px;
+      text-align: center; border: 1px solid #1a4a8a;
+    }
+    .stat-chip .n { font-size: 1.5rem; font-weight: 800; color: #ef9a9a; }
+    .stat-chip .l { font-size: 0.73rem; color: #777; }
+
+    /* ── SCROLLBAR ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f3460; }
+    ::-webkit-scrollbar-thumb { background: #c62828; border-radius: 3px; }
+
+    /* ── LAYOUT COM PRÉVIA ── */
+    .gen-layout { max-width: 1480px; margin: 26px auto; padding: 0 20px 60px; display: grid; grid-template-columns: minmax(0,1fr) 440px; gap: 24px; align-items: start; }
+    @media (max-width: 1100px) { .gen-layout { grid-template-columns: 1fr; } .gen-preview { position: static !important; } }
+    .gen-form { min-width: 0; }
+    .gen-preview { position: sticky; top: 16px; }
+    .preview-card { background: #16213e; border: 1px solid #0f3460; border-radius: 14px; padding: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+    .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .preview-title { font-weight: 700; color: #ef9a9a; font-size: 0.95rem; }
+    .preview-stage { background: #0b1226; border-radius: 12px; padding: 22px 14px; display: flex; justify-content: center; border: 1px solid #0f3460; min-height: 620px; overflow: auto; }
+    .preview-device { width: 390px; max-width: 100%; transition: width .25s ease; }
+    .preview-device.tablet { width: 680px; }
+    .preview-device.desktop { width: 100%; }
+    .preview-frame { display:block; width: 100%; height: min(760px, calc(100vh - 190px)); min-height: 560px; border: 0; border-radius: 24px; background: #fff; box-shadow: 0 0 0 8px #111, 0 10px 40px rgba(0,0,0,0.5); }
+    .preview-device.tablet .preview-frame { border-radius: 16px; }
+    .preview-device.desktop .preview-frame { border-radius: 8px; box-shadow: 0 0 0 6px #111, 0 10px 40px rgba(0,0,0,0.5); }
+    .preview-modes { display:flex; gap:6px; margin-bottom:10px; }
+    .preview-mode { flex:1; background:#0f3460; border:1px solid #1a4a8a; color:#aeb8cc; padding:7px 5px; border-radius:7px; font-size:.74rem; font-weight:700; cursor:pointer; }
+    .preview-mode.active, .preview-mode:hover { background:#14407a; color:#fff; border-color:#ef5350; }
+    .preview-final-note { display:flex; align-items:center; gap:7px; margin-top:10px; padding:9px 10px; border-radius:8px; background:rgba(46,125,50,.12); border:1px solid rgba(46,125,50,.35); color:#a5d6a7; font-size:.76rem; line-height:1.35; }
+    @media (max-width: 560px) { .preview-stage { padding:14px 8px; min-height:560px; } .preview-frame { min-height:520px; height:calc(100vh - 210px); } .preview-modes { width:100%; } }
+    .btn-mini { display: inline-flex; align-items: center; gap: 6px; background: #0f3460; border: 1px solid #1a4a8a; color: #eee; padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .btn-mini:hover { border-color: #ef5350; background: #14407a; }
+    .hint { font-size: 0.74rem; color: #8a93a8; margin-top: 8px; line-height: 1.4; }
+    .form-group select { width: 100%; background: #0f3460; border: 1px solid #1a4a8a; color: #eee; padding: 10px 13px; border-radius: 8px; font-size: 0.92rem; }
+    .form-group input[type=color] { height: 42px; padding: 4px; cursor: pointer; }
+    .logo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .logo-prev { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; background: #0f3460; border: 1px solid #1a4a8a; }
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; }
+    .swatch:hover { transform: scale(1.15); }
+    .swatch.on { border-color: #fff; }
+    .addon { display: flex; align-items: stretch; }
+    .addon span { background: #0a2547; border: 1px solid #1a4a8a; border-right: none; border-radius: 8px 0 0 8px; padding: 0 12px; display: flex; align-items: center; color: #aaa; font-size: 0.85rem; }
+    .addon input { border-radius: 0 8px 8px 0 !important; }
+    .addon-btn { display: flex; gap: 8px; }
+    .addon-btn input { flex: 1; min-width: 0; }
+    .sim { background: rgba(46,125,50,0.12); border: 1px solid rgba(46,125,50,0.4); color: #a5d6a7; border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; margin-bottom: 14px; line-height: 1.6; }
+    .form-group label.check { display: flex; gap: 8px; align-items: center; text-transform: none; font-size: 0.88rem; color: #ddd; cursor: pointer; letter-spacing: 0; }
+    .form-group label.check input { width: auto; }
+    .sub-title { font-size: 0.8rem; color: #90a4c8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; margin: 6px 0 12px; padding-top: 10px; border-top: 1px solid #0f3460; }
+    .card-title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+    .card-title-row .card-title { margin-bottom:0; }
+    .btn-text { background:transparent; border:0; color:#90a4c8; font-size:.76rem; font-weight:700; cursor:pointer; padding:5px 0; }
+    .btn-text:hover { color:#ef9a9a; text-decoration:underline; }
+    .save-note { font-size:.75rem; color:#8a93a8; margin-top:8px; }
+     .upload-zone:focus-within { border-color:#ef5350; background:rgba(198,40,40,0.08); outline:2px solid rgba(239,83,80,.25); outline-offset:2px; }
+     .mode-tabs { display:flex; gap:8px; margin-bottom:16px; }
+     .mode-tab { flex:1; padding:11px; border:1px solid #1a4a8a; border-radius:8px; background:#0f3460; color:#aeb8cc; font-weight:800; cursor:pointer; }
+     .mode-tab.active { color:#fff; background:#c62828; border-color:#ef5350; }
+     .mode-tabs { padding:5px; border:1px solid #263d62; border-radius:11px; background:#0d1728; }
+     .mode-tab.active { background:linear-gradient(135deg,#d8433f,#9f2527); box-shadow:0 5px 14px rgba(198,40,40,.25); }
+     .panel-eyebrow { color:#90a4c8; font-size:.7rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin-bottom:5px; }
+     .import-toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+     .import-toolbar select { min-width:210px; flex:1; }
+     .import-help { margin:10px 0 0; padding:10px 12px; border-radius:9px; color:#aeb8cc; background:rgba(15,52,96,.35); font-size:.78rem; line-height:1.45; }
+     .status-live { display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:9px; color:#a5d6a7; background:rgba(46,125,50,.13); border:1px solid rgba(46,125,50,.35); font-size:.78rem; }
+    input:focus-visible, select:focus-visible, button:focus-visible, .upload-zone:focus-within { outline:2px solid #ef5350; outline-offset:2px; }
+    @media (max-width: 560px) { .card { padding:18px 16px; } .gen-header { padding:24px 16px 20px; } .gen-header h1 { font-size:1.35rem; } .btn-generate { font-size:1rem; } }
+  </style>
+</head>
+<body>
+
+<div class="gen-header">
+  <h1>🍔 Gerador de Cardápio Digital</h1>
+  <p>Preencha os dados da empresa, carregue a planilha e gere o cardápio para o cliente</p>
+</div>
+
+<div class="gen-layout">
+<div class="gen-form">
+
+  <!-- ── CARD 0: MULTI-CLIENTES E CARDÁPIOS (BANCO DE DADOS) ── -->
+  <div class="card" style="border: 2px solid #ef5350; background: #1a1e28;">
+     <div class="card-title-row">
+       <div><div class="panel-eyebrow">Workspace</div><div class="card-title" style="color: #ff8a80;">👥 Clientes e cardápios</div></div>
+       <span id="backendBadge" style="font-size: 0.75rem; background: #2e7d32; color: #fff; padding: 5px 9px; border-radius: 10px;">● Banco Conectado</span>
+    </div>
+   <p style="font-size: 0.8rem; color: #a0aec0; margin: 4px 0 14px;">Organize clientes, versões e publicações em um único espaço de trabalho.</p>
+   <div class="import-help">💡 <strong>Fluxo recomendado:</strong> escolha o cliente → escolha o cardápio → clique em <b>Importar</b> para carregar os dados no formulário.</div>
+    
+    <div class="form-row">
+      <div class="form-group" style="flex:1.5">
+        <label>Buscar cliente</label>
+        <input id="filtroClientes" type="search" placeholder="Código, nome, CEP ou endereço">
+      </div>
+      <div class="form-group" style="flex:.7">
+        <label>Filtro rápido</label>
+        <select id="filtroStatusClientes"><option value="ativos">Ativos</option><option value="todos">Todos</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label>Cliente / Estabelecimento:</label>
+        <div style="display:flex; gap:8px;">
+    <select id="selCliente" style="flex:1;" onchange="aoSelecionarCliente()">
+            <option value="">-- Carregando clientes... --</option>
+          </select>
+          <button type="button" class="btn-mini" onclick="modalNovoCliente()" style="background:#ef5350;color:#fff;">+ Novo Cliente</button>
+        </div>
+      </div>
+      <div class="form-group" style="flex:2">
+        <label>Cardápio Salvo no Banco:</label>
+        <div style="display:flex; gap:8px;">
+          <select id="selCardapio" style="flex:1;" onchange="aoSelecionarCardapio()" disabled>
+            <option value="">-- Selecione um cliente primeiro --</option>
+          </select>
+           <button type="button" class="btn-mini" onclick="importarDoBanco()" style="background:#1976d2;color:#fff;font-weight:bold;" title="Importar os dados deste cardápio salvo no banco para o gerador">📥 Importar</button>
+           <button type="button" class="btn-mini" onclick="salvarNoBanco()" style="background:#2e7d32;color:#fff;" title="Salvar todas as alterações atuais no banco">💾 Salvar</button>
+           <button type="button" class="btn-mini" onclick="duplicarCardapioAtual()" style="background:#455a64;color:#fff;" title="Duplicar este cardápio para outro cliente ou nova versão">📑 Duplicar</button>
+        </div>
+      </div>
+    </div>
+    <div id="clienteResumo" class="import-help">Código: -- · Nome: -- · CEP: -- · Endereço: --</div>
+    <div id="statusBancoInfo" class="status-live" style="margin-top: 10px;"><span>●</span><span>Selecione um cliente para carregar seus cardápios.</span></div>
+  </div>
+
+  <!-- ── CARD 1: DADOS DA EMPRESA ── -->
+  <div class="card">
+     <div class="card-title-row"><div class="card-title">🏪 Dados do Estabelecimento</div><button type="button" class="btn-text" onclick="limparConfiguracao()">Limpar dados</button></div>
+
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label>Nome do Estabelecimento *</label>
+        <input type="text" id="empNome" placeholder="Ex: Cardapio PDV" value="Cardapio PDV">
+      </div>
+      <div class="form-group" style="flex:2">
+        <label>Slogan / Subtítulo</label>
+        <input type="text" id="empSlogan" placeholder="Ex: Os melhores lanches da cidade" value="Os melhores lanches da cidade 🍔">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label>Logotipo</label>
+        <div class="logo-row">
+          <img id="logoPrev" class="logo-prev" style="display:none" alt="Prévia do logo">
+          <label class="btn-mini" for="empLogoFile" style="margin:0;text-transform:none;color:#eee">📁 Enviar imagem</label>
+          <input type="file" id="empLogoFile" accept="image/*" style="display:none">
+          <button type="button" class="btn-mini" id="btnLogoClear" style="display:none" onclick="limparLogo()">✖ Remover</button>
+        </div>
+        <input type="url" id="empLogo" placeholder="...ou cole o link direto da imagem (https://...)" style="margin-top:8px">
+      </div>
+      <div class="form-group">
+        <label>Cor principal do cardápio</label>
+        <div class="swatches">
+          <span class="swatch on" style="background:#c62828" onclick="setCor('#c62828')"></span>
+          <span class="swatch" style="background:#e65100" onclick="setCor('#e65100')"></span>
+          <span class="swatch" style="background:#2e7d32" onclick="setCor('#2e7d32')"></span>
+          <span class="swatch" style="background:#1565c0" onclick="setCor('#1565c0')"></span>
+          <span class="swatch" style="background:#6a1b9a" onclick="setCor('#6a1b9a')"></span>
+          <span class="swatch" style="background:#ad1457" onclick="setCor('#ad1457')"></span>
+          <span class="swatch" style="background:#263238" onclick="setCor('#263238')"></span>
+        </div>
+        <input type="color" id="empCor" value="#c62828">
+      </div>
+    </div>
+
+    <div class="sub-title">📍 Endereço da empresa (ponto de partida da rota de entrega)</div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1.3">
+        <label>CEP da empresa *</label>
+        <div class="addon-btn">
+          <input type="text" id="empCep" placeholder="00000-000" maxlength="9" inputmode="numeric" oninput="maskCepGen(this)">
+          <button type="button" class="btn-mini" onclick="buscarCepEmpresa()">🔎 Buscar</button>
+        </div>
+      </div>
+      <div class="form-group" style="flex:3">
+        <label>Rua / Avenida *</label>
+        <input type="text" id="empRua" placeholder="Rua das Flores">
+      </div>
+      <div class="form-group" style="flex:0.8;min-width:90px">
+        <label>Número *</label>
+        <input type="text" id="empNumero" placeholder="123">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:2">
+        <label>Bairro</label>
+        <input type="text" id="empBairro" placeholder="Centro">
+      </div>
+      <div class="form-group" style="flex:2">
+        <label>Cidade *</label>
+        <input type="text" id="empCidade" placeholder="Ex: Londrina">
+      </div>
+      <div class="form-group" style="flex:0.5;min-width:70px">
+        <label>UF *</label>
+        <input type="text" id="empUF" placeholder="PR" maxlength="2" style="text-transform:uppercase">
+      </div>
+    </div>
+    <div id="geoStatus" style="margin-bottom:14px"><span class="status-badge status-wait">📍 Informe o CEP para localizar a empresa no mapa</span></div>
+    <div style="margin:-6px 0 14px"><button type="button" class="btn-mini" onclick="localizarEmpresa()">🗺️ Localizar no mapa</button></div>
+
+    <div class="sub-title">📞 Contato e pagamento</div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>WhatsApp (com DDD, sem espaços) *</label>
+        <input type="tel" id="empWhatsapp" placeholder="43999999999" value="43999999999">
+      </div>
+      <div class="form-group">
+        <label>Chave PIX</label>
+        <input type="text" id="empPix" placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória">
+      </div>
+      <div class="form-group">
+        <label>Nome Titular do PIX</label>
+        <input type="text" id="empPixNome" placeholder="Nome que aparece no PIX">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Horário de Funcionamento</label>
+        <input type="text" id="empHorario" placeholder="Ex: Seg–Sex: 18h–23h | Sáb–Dom: 17h–00h">
+      </div>
+      <div class="form-group">
+        <label>Texto da taxa no cabeçalho (opcional)</label>
+        <input type="text" id="empTaxaEntrega" placeholder="Vazio = gerar automático pelo valor do km">
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CARD: ENTREGA E ROTA ── -->
+  <div class="card">
+    <div class="card-title">🛵 Entrega e Cálculo de Rota</div>
+    <div class="info-box">
+      <strong>Como funciona:</strong> no momento do pedido, o cliente digita o <strong>CEP</strong>. O sistema localiza o endereço, traça a <strong>rota de carro</strong> até o CEP da empresa (OpenStreetMap) e calcula:<br>
+      <strong>Taxa = distância (km) × valor por km</strong> — nunca menor que o <strong>valor mínimo da corrida</strong>.
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Valor por km</label>
+        <div class="addon"><span>R$</span><input type="text" id="empKm" inputmode="decimal" value="2,00" placeholder="2,00"></div>
+      </div>
+      <div class="form-group">
+        <label>Valor mínimo da corrida</label>
+        <div class="addon"><span>R$</span><input type="text" id="empMinimo" inputmode="decimal" value="6,00" placeholder="6,00"></div>
+      </div>
+      <div class="form-group">
+        <label>Raio máximo (km)</label>
+        <input type="text" id="empRaio" inputmode="decimal" placeholder="0 = sem limite">
+      </div>
+    </div>
+    <div class="sim" id="simulador"></div>
+    <div class="form-group" style="margin-bottom:0">
+      <label class="check"><input type="checkbox" id="empRetirada" checked> Permitir que o cliente escolha “Retirar no local” (sem taxa)</label>
+    </div>
+    <div class="hint">Deixe valor por km e mínimo em 0 para desativar o cálculo automático. Para o cálculo funcionar, preencha o CEP e o endereço da empresa acima.</div>
+  </div>
+
+  <!-- ── CARD 2: DADOS DO CARDÁPIO ── -->
+   <div class="card">
+     <div class="card-title-row"><div class="card-title">📊 Dados do Cardápio</div><span class="save-note" id="saveStatus">Salvamento automático ativado</span></div>
+
+     <div class="mode-tabs"><button type="button" class="mode-tab active" data-mode="online">ONLINE</button><button type="button" class="mode-tab" data-mode="hybrid">HÍBRIDO</button><button type="button" class="mode-tab" data-mode="offline">OFFLINE</button></div>
+     <section id="onlineSection"><div class="info-box"><strong>Modo Online</strong><br>Use links publicados do Google Sheets.</div>
+    
+    <div class="form-group" style="margin-bottom:10px">
+      <label>Link CSV da Aba Cardápio *</label>
+      <input type="url" id="csvUrl" placeholder="https://docs.google.com/spreadsheets/.../pub?output=csv">
+    </div>
+     <div class="form-group" style="margin-bottom:15px">
+       <label>Link CSV da Aba Adicionais (Opcional)</label>
+       <input type="url" id="csvUrlAdic" placeholder="Opcional. Ex: .../pub?gid=12345&output=csv">
+     </div></section>
+     <section id="offlineSection">
+       <div class="info-box"><strong>Modo Offline para Netlify</strong><br>Os arquivos ficam ao lado do HTML publicado.</div>
+       <div class="form-group"><label>Planilha de produtos (CSV, XLS ou XLSX)</label><label class="upload-zone" for="offlineProductsCsv"><input id="offlineProductsCsv" type="file" accept=".csv,.xls,.xlsx,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><div class="icon">📄</div><p>Selecionar planilha de produtos</p><p id="offlineProductsName"></p></label></div>
+       <div class="form-group"><label>CSV de imagens</label><label class="upload-zone" for="offlineImagesCsv"><input id="offlineImagesCsv" type="file" accept=".csv,text/csv"><div class="icon">🖼️</div><p>Selecionar CSV de imagens</p><p id="offlineImagesName"></p></label></div>
+       <div class="form-group"><label>Pasta local das imagens</label><label class="upload-zone" for="offlineImagesFolder"><input id="offlineImagesFolder" type="file" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple><div class="icon">📁</div><p>Selecionar pasta offline</p><p id="offlineFolderName"></p></label></div>
+       <button type="button" class="btn-generate" id="btnLoadOffline" style="padding:12px;font-size:.9rem;width:auto">📦 Carregar conteúdo offline</button>
+     </section>
+     <section id="hybridSection" hidden>
+       <div class="info-box"><strong>Modo Híbrido</strong><br>Produtos e adicionais vêm da planilha online. As imagens vêm da pasta local selecionada.</div>
+       <div class="form-group"><label>Link CSV da Aba Cardápio</label><input type="url" id="hybridCsvUrl" placeholder="https://docs.google.com/spreadsheets/.../pub?output=csv"></div>
+       <div class="form-group"><label>Link CSV da Aba Adicionais (opcional)</label><input type="url" id="hybridCsvUrlAdic" placeholder="Link CSV dos adicionais"></div>
+       <div class="form-group"><label>Pasta local de imagens</label><label class="upload-zone" for="hybridImagesFolder"><input id="hybridImagesFolder" type="file" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple><div class="icon">📁</div><p>Selecionar pasta offline de imagens</p><p id="hybridFolderName"></p></label></div>
+       <button type="button" class="btn-generate" id="btnLoadHybrid" style="padding:12px;font-size:.9rem;width:auto">🔗 Carregar conteúdo híbrido</button>
+     </section>
+     <div class="form-group" style="margin-bottom:15px">
+       <label>Pasta de imagens do Google Drive (Opcional)</label>
+       <input type="url" id="driveFolderUrl" placeholder="Cole aqui o link da pasta do Drive">
+       <div class="hint">Use uma pasta pública com imagens nomeadas como os produtos. Ex.: dog-simples.webp.</div>
+     </div>
+     <div class="form-group" style="margin-bottom:15px">
+       <label>Pasta local de imagens (obrigatória para prévia offline)</label>
+       <label class="upload-zone" for="catalogImagesFolder" style="padding:20px;margin-bottom:0">
+         <input type="file" id="catalogImagesFolder" accept="image/jpeg,image/png,image/webp" webkitdirectory directory multiple>
+         <div class="icon" style="font-size:1.8rem">🖼️</div>
+         <p><strong>Selecionar pasta offline com as imagens</strong></p>
+         <p id="catalogImagesFolderName" style="margin-top:6px;color:#81c784;font-weight:700"></p>
+       </label>
+       <div class="hint">Os nomes dos arquivos devem corresponder aos produtos. Ex.: <b>dog-simples.webp</b>.</div>
+     </div>
+     <button class="btn-generate" style="padding:12px; font-size:0.9rem; width:auto; margin-bottom: 20px" onclick="prepararCSV()">
+       ☁️ Usar Planilha Online
+    </button>
+
+    <div style="text-align:center; color:#555; font-weight:bold; margin-bottom:20px;">— OU —</div>
+
+    <div class="info-box" style="background:rgba(255,152,0,0.08); border-color:rgba(255,152,0,0.4); color:#ffb74d">
+      <strong>⭐ Opção 2: Excel hospedado junto (Netlify)</strong><br>
+      Envie o arquivo Excel aqui e suba <strong>ambos</strong> (cardapio.html + cardapio.xlsx) juntos no Netlify. Para atualizar, suba o .xlsx novo no Netlify novamente.
+    </div>
+
+    <label class="upload-zone" for="xlsxFileNetlify" style="padding:20px; border-color: rgba(255,152,0,0.5);" id="uploadZoneNetlify">
+      <input type="file" id="xlsxFileNetlify" accept=".xlsx,.xls">
+      <div class="icon" style="font-size:1.8rem">📤</div>
+      <p>Enviar .xlsx para hospedar junto</p>
+      <p id="xlsxNameNetlify" style="margin-top:6px; color:#ffb74d; font-weight:700;"></p>
+    </label>
+
+    <div style="text-align:center; color:#555; font-weight:bold; margin-bottom:20px;">— OU —</div>
+
+    <div class="info-box" style="background:rgba(255,255,255,0.05); border-color:#333; color:#aaa">
+      <strong>Opção 3: Arquivo Excel Estático (.xlsx)</strong><br>
+      Os dados ficam embutidos dentro do HTML gerado. Não precisa de internet para carregar, mas também não atualiza sozinho.
+    </div>
+
+    <label class="upload-zone" for="xlsxFile" style="padding:20px;">
+      <input type="file" id="xlsxFile" accept=".xlsx,.xls">
+      <div class="icon" style="font-size:1.8rem">📂</div>
+      <p>Enviar .xlsx estático (dados embutidos)</p>
+      <p id="xlsxName" style="margin-top:6px; color:#ef9a9a; font-weight:700;"></p>
+    </label>
+
+     <div id="xlsxStatus" role="status" aria-live="polite">
+      <span class="status-badge status-wait">⏳ Aguardando planilha…</span>
+    </div>
+
+    <div class="stats-row" id="statsRow" style="display:none">
+      <div class="stat-chip"><div class="n" id="stTotal">0</div><div class="l">Itens</div></div>
+      <div class="stat-chip"><div class="n" id="stCats">0</div><div class="l">Categorias</div></div>
+      <div class="stat-chip"><div class="n" id="stComImg">0</div><div class="l">Com imagem</div></div>
+    </div>
+
+    <div class="preview-wrap" id="previewWrap" style="display:none">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Categoria</th><th>Produto</th><th>Preço</th><th>Imagem</th></tr>
+        </thead>
+        <tbody id="previewBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── OPÇÕES DE EXPORTAÇÃO E BOTÕES GERAR ── -->
+  <div style="background:#16213e; border:1px solid #1a4a8a; border-radius:12px; padding:16px 20px; margin-top:20px; margin-bottom:14px;">
+    <div style="font-size:0.85rem; font-weight:700; color:#ef9a9a; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+      <span>📦</span> Formato de Salvamento / Exportação:
+    </div>
+    <div style="display:flex; gap:20px; flex-wrap:wrap; align-items:center;">
+      <label class="check" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+        <input type="radio" name="formatoExportacao" value="zip" id="fmtZip" checked>
+        <span style="color:#fff; font-weight:bold;">📦 Pacote ZIP (.zip)</span>
+        <span style="font-size:0.8rem; color:#81c784;">(Recomendado: pronto para Netlify)</span>
+      </label>
+      <label class="check" style="cursor:pointer; display:flex; align-items:center; gap:8px;">
+        <input type="radio" name="formatoExportacao" value="html" id="fmtHtml">
+        <span style="color:#eee;">📄 Arquivo HTML (.html)</span>
+        <span style="font-size:0.8rem; color:#aaa;">(Arquivo único)</span>
+      </label>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:20px;">
+    <button class="btn-generate" id="btnGerar" onclick="gerarCardapio('zip')" style="flex:2; min-width:240px;" disabled>
+      🚀 Gerar Pacote ZIP para o Cliente (.zip)
+    </button>
+    <button type="button" class="btn-generate" id="btnGerarHtml" onclick="gerarCardapio('html')" style="flex:1; min-width:180px; background:#1976d2; box-shadow:0 4px 14px rgba(25,118,210,0.35);" disabled>
+      📄 Baixar Apenas HTML
+    </button>
+  </div>
+
+</div><!-- /gen-form -->
+
+<aside class="gen-preview">
+  <div class="preview-card">
+    <div class="preview-head">
+      <div class="preview-title">📱 Prévia real do cardápio</div>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn-mini" onclick="atualizarPreview()" title="Recarregar prévia">🔄</button>
+        <button type="button" class="btn-mini" onclick="abrirPreviewNovaAba()">↗ Abrir em nova aba</button>
+      </div>
+    </div>
+    <div class="preview-modes" role="group" aria-label="Tamanho da prévia">
+      <button type="button" class="preview-mode active" data-preview-mode="mobile" onclick="mudarModoPreview('mobile')">📱 Celular</button>
+      <button type="button" class="preview-mode" data-preview-mode="tablet" onclick="mudarModoPreview('tablet')">▣ Tablet</button>
+      <button type="button" class="preview-mode" data-preview-mode="desktop" onclick="mudarModoPreview('desktop')">▤ Desktop</button>
+    </div>
+    <div class="preview-stage"><div class="preview-device" id="previewDevice"><iframe id="previewFrame" class="preview-frame" title="Prévia do cardápio final"></iframe></div></div>
+    <div class="preview-final-note">✅ Esta é uma cópia real do HTML final. Você pode testar categorias, busca, carrinho, entrega e WhatsApp antes de publicar.</div>
+    <div class="hint" id="previewInfo"></div>
+  </div>
+</aside>
+
+</div><!-- /gen-layout -->
+
+<script>
+  let cardapioData = [];
+  let adicionaisData = [];
+  let csvUrlSalva = '';
+  let csvUrlAdicSalva = '';
+  let modoAtual = ''; // 'csv', 'xlsxNetlify', 'xlsx', 'static'
+  let modoEntrada = 'online'; // 'online', 'hybrid', 'offline'
+  let xlsxNetlifyFile = null; // arquivo para hospedar junto
+  let catalogImageFiles = [];
+  let offlineProductsFile = null;
+  let offlineImagesCsvFile = null;
+  let offlineModeReady = false;
+  let hybridImageFiles = [];
+
+  function setBtnGerarState(enabled) {
+    const b1 = document.getElementById('btnGerar');
+    const b2 = document.getElementById('btnGerarHtml');
+    if (b1) b1.disabled = !enabled;
+    if (b2) b2.disabled = !enabled;
+  }
+
+  function ativarModoEntrada(mode) {
+    modoEntrada = mode;
+    document.querySelectorAll('.mode-tab').forEach(function (button) {
+      button.classList.toggle('active', button.dataset.mode === mode);
+    });
+    const onSec = document.getElementById('onlineSection');
+    const offSec = document.getElementById('offlineSection');
+    const hybSec = document.getElementById('hybridSection');
+    if (onSec) onSec.hidden = (mode !== 'online');
+    if (offSec) offSec.hidden = (mode !== 'offline');
+    if (hybSec) hybSec.hidden = (mode !== 'hybrid');
+    if (mode === 'offline') modoAtual = 'static';
+  }
+
+  function imagePathForProduct(product) {
+    if (product.imagemFile) {
+      return 'imagens/' + product.imagemFile.name.replace(/.*[\\/]/, '');
+    }
+    const file = matchImageByProductName(product.nome) || encontrarImagemOffline(product);
+    if (file) {
+      return 'imagens/' + file.name.replace(/.*[\\/]/, '');
+    }
+    return product.imagem || '';
+  }
+
+  function normalizeCatalogImageName(value) {
+    return String(value || '').replace(/\\/g, '/').split('/').pop().replace(/\.[^/.]+$/, '')
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function matchImageByProductName(productName) {
+    const wanted = normalizeCatalogImageName(productName);
+    if (!wanted) return null;
+    return catalogImageFiles.find(function (file) {
+      return normalizeCatalogImageName(file.name) === wanted;
+    }) || null;
+  }
+
+  function encontrarImagemOffline(product) {
+    const names = [product.imagemNome, product.nome].filter(Boolean).map(normalizeCatalogImageName).filter(Boolean);
+    if (!names.length) return null;
+    return catalogImageFiles.find(function (candidate) {
+      const candidateName = normalizeCatalogImageName(candidate.name);
+      return names.some(function (name) { return candidateName === name || candidateName.includes(name) || name.includes(candidateName); });
+    }) || null;
+  }
+
+  function attachCatalogImages(files) {
+    catalogImageFiles = Array.from(files || []);
+    const label = document.getElementById('catalogImagesFolderName');
+    if (label) label.textContent = catalogImageFiles.length + ' imagem(ns) selecionada(s)';
+    if (!catalogImageFiles.length) return;
+    if (cardapioData.length) {
+      cardapioData = associarImagensOffline(cardapioData);
+      atualizarPreview();
+    }
+  }
+
+  async function loadOfflineContent() {
+    if (!offlineProductsFile) return alert('Selecione a planilha de produtos.');
+    if (!catalogImageFiles.length) return alert('Selecione a pasta de imagens.');
+    let rows;
+    if (/\.xlsx?$/i.test(offlineProductsFile.name)) {
+      const workbook = XLSX.read(await offlineProductsFile.arrayBuffer(), { type: 'array' });
+      rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
+    } else rows = parseCSV(await offlineProductsFile.text());
+    const imageRows = offlineImagesCsvFile ? parseCSV(await offlineImagesCsvFile.text()) : [];
+    const imageMap = {};
+    imageRows.forEach(row => { const name = findValLocal(row, ['nome', 'produto', 'produto_id']); const image = findValLocal(row, ['imagem', 'arquivo', 'foto']); if (name && image) imageMap[normalizeCatalogImageName(name)] = image; });
+    cardapioData = rows.map((row, index) => {
+      const name = String(findValLocal(row, ['nome', 'produto']) || '').trim();
+      const imageName = imageMap[normalizeCatalogImageName(name)] || name;
+      const file = encontrarImagemOffline({ nome: name, imagemNome: imageName });
+      return { id: index + 1, categoria: findValLocal(row, ['categoria']) || 'Outros', subcategoria: findValLocal(row, ['subcategoria']) || '', nome: name, descricao: findValLocal(row, ['descricao', 'descrição']) || '', preco: parseFloat(String(findValLocal(row, ['preco', 'preço', 'valor']) || '0').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0, imagem: file ? URL.createObjectURL(file) : '', imagemFile: file || null, temAdicionais: !!findValLocal(row, ['adicionais', 'adicional']) };
+    }).filter(item => item.nome);
+    modoAtual = 'static'; offlineModeReady = true;
+    document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-ok">✅ Conteúdo offline carregado: ' + cardapioData.length + ' produtos.</span>';
+    setBtnGerarState(true);
+    atualizarPreview();
+  }
+
+  function associarImagensOffline(items) {
+    if (!catalogImageFiles.length) return items;
+    return items.map(function (product) {
+      const file = matchImageByProductName(product.nome) || encontrarImagemOffline(product);
+      return Object.assign({}, product, { imagem: file ? URL.createObjectURL(file) : '', imagemFile: file || null, imagemNome: file ? file.name : product.imagemNome || product.nome });
+    });
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     HELPERS COMPARTILHADOS (também são embutidos no cardápio gerado)
+     CEP → ViaCEP | endereço → coordenadas (Nominatim/BrasilAPI) | rota → OSRM
+  ════════════════════════════════════════════════════════════════ */
+  async function fetchJSON(url, ms) {
+    const ctrl = new AbortController();
+    const t = setTimeout(function () { ctrl.abort(); }, ms || 9000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
+
+  async function viaCEP(cep) {
+    cep = String(cep || '').replace(/\D/g, '');
+    if (cep.length !== 8) return null;
+    try {
+      const d = await fetchJSON('https://viacep.com.br/ws/' + cep + '/json/', 8000);
+      if (!d || d.erro) return null;
+      return { rua: d.logradouro || '', bairro: d.bairro || '', cidade: d.localidade || '', uf: d.uf || '' };
+    } catch (e) { return null; }
+  }
+
+  async function nominatim(q, extra) {
+    const qs = 'format=json&limit=1&countrycodes=br&' + (extra || ('q=' + encodeURIComponent(q)));
+    try {
+      const arr = await fetchJSON('https://nominatim.openstreetmap.org/search?' + qs, 9000);
+      if (arr && arr.length) return { lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon) };
+    } catch (e) {}
+    return null;
+  }
+
+  async function geocodeBR(a) {
+    const cep = String(a.cep || '').replace(/\D/g, '');
+    const uf = a.uf || '';
+    let r = null;
+    if (a.rua && a.cidade) {
+      r = await nominatim((a.numero ? a.numero + ' ' : '') + a.rua + ', ' + a.cidade + ', ' + uf + ', Brasil');
+      if (r) { r.precisao = 'endereco'; return r; }
+      r = await nominatim(a.rua + ', ' + a.cidade + ', ' + uf + ', Brasil');
+      if (r) { r.precisao = 'rua'; return r; }
+    }
+    if (cep.length === 8) {
+      try {
+        const d = await fetchJSON('https://brasilapi.com.br/api/cep/v2/' + cep, 9000);
+        const c = d && d.location && d.location.coordinates;
+        if (c && c.latitude && c.longitude) return { lat: parseFloat(c.latitude), lng: parseFloat(c.longitude), precisao: 'cep' };
+      } catch (e) {}
+      r = await nominatim('', 'postalcode=' + cep.slice(0, 5) + '-' + cep.slice(5));
+      if (r) { r.precisao = 'cep'; return r; }
+    }
+    if (a.bairro && a.cidade) {
+      r = await nominatim(a.bairro + ', ' + a.cidade + ', ' + uf + ', Brasil');
+      if (r) { r.precisao = 'bairro'; return r; }
+    }
+    return null;
+  }
+
+  function haversine(a, b) {
+    const R = 6371, rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+    const x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+
+  async function rotaKm(o, d) {
+    try {
+      const j = await fetchJSON('https://router.project-osrm.org/route/v1/driving/' + o.lng + ',' + o.lat + ';' + d.lng + ',' + d.lat + '?overview=false', 9000);
+      if (j && j.routes && j.routes[0]) return { km: j.routes[0].distance / 1000, min: j.routes[0].duration / 60, estimado: false };
+    } catch (e) {}
+    return { km: haversine(o, d) * 1.35, min: null, estimado: true };
+  }
+
+  function calcFrete(km, cfg) {
+    const bruto = km * (cfg.valorKm || 0);
+    let taxa = Math.max(cfg.minimo || 0, bruto);
+    taxa = Math.round(taxa * 100) / 100;
+    return { taxa: taxa, minAplicado: (cfg.minimo || 0) > bruto, fora: (cfg.raio || 0) > 0 && km > cfg.raio };
+  }
+
+  /* ══════════════════ DADOS DA EMPRESA + PRÉVIA ══════════════════ */
+  const DEFAULT_COR = '#c62828';
+  let logoDataUrl = '';
+  let empGeo = null;          // { lat, lng, precisao } da empresa
+  let geoSeq = 0;
+  let geoTimer = null;
+  let previewTimer = null;
+  let previewLoadSeq = 0;
+  const CONFIG_STORAGE_KEY = 'geradorCardapio.config.v2';
+  let restoringConfig = false;
+
+  const DEMO_ITENS = [
+    { id:1, categoria:'Hambúrguer', subcategoria:'Artesanal', nome:'X-Burguer da Casa', descricao:'Pão brioche, hambúrguer 150g, queijo, alface e tomate', preco:24.9, imagem:'', temAdicionais:true },
+    { id:2, categoria:'Hambúrguer', subcategoria:'Artesanal', nome:'X-Bacon', descricao:'Hambúrguer 150g, muito bacon crocante e cheddar', preco:28.5, imagem:'', temAdicionais:true },
+    { id:3, categoria:'Hot Dog', subcategoria:'', nome:'Hot Dog Completo', descricao:'Salsicha, purê, batata palha, milho e ervilha', preco:16, imagem:'', temAdicionais:false },
+    { id:4, categoria:'Batatas', subcategoria:'', nome:'Batata Frita M', descricao:'Porção média crocante', preco:18, imagem:'', temAdicionais:false },
+    { id:5, categoria:'Bebidas', subcategoria:'', nome:'Refrigerante Lata', descricao:'350ml', preco:6, imagem:'', temAdicionais:false },
+    { id:6, categoria:'Bebidas', subcategoria:'', nome:'Suco Natural', descricao:'500ml - sabores do dia', preco:9, imagem:'', temAdicionais:false }
+  ];
+  const DEMO_ADIC = [
+    { id:1, nome:'Bacon extra', preco:4, imagem:'' },
+    { id:2, nome:'Queijo cheddar', preco:3.5, imagem:'' },
+    { id:3, nome:'Ovo', preco:2.5, imagem:'' }
+  ];
+
+  function gv(id) { return document.getElementById(id).value.trim(); }
+  function gnum(id) {
+    const n = parseFloat(String(document.getElementById(id).value).trim().replace(',', '.'));
+    return isNaN(n) || n < 0 ? 0 : n;
+  }
+  function moeda(n) { return 'R$ ' + n.toFixed(2).replace('.', ','); }
+  function maskCepGen(el) {
+    let v = el.value.replace(/\D/g, '');
+    if (v.length > 5) v = v.slice(0, 5) + '-' + v.slice(5, 8);
+    el.value = v;
+  }
+
+  function camposConfiguracao() {
+    return ['empNome','empSlogan','empLogo','empCor','empCep','empRua','empNumero','empBairro','empCidade','empUF','empWhatsapp','empPix','empPixNome','empHorario','empTaxaEntrega','empKm','empMinimo','empRaio','csvUrl','csvUrlAdic','driveFolderUrl'];
+  }
+  function salvarConfiguracao() {
+    if (restoringConfig) return;
+    const dados = {};
+    camposConfiguracao().forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) dados[id] = el.value;
+    });
+    const retirada = document.getElementById('empRetirada');
+    if (retirada) dados.empRetirada = retirada.checked;
+    try {
+      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(dados));
+      const status = document.getElementById('saveStatus');
+      if (status) status.textContent = 'Salvo automaticamente';
+    } catch (e) {}
+  }
+  function restaurarConfiguracao() {
+    let dados;
+    try { dados = JSON.parse(localStorage.getItem(CONFIG_STORAGE_KEY) || 'null'); } catch (e) { dados = null; }
+    if (!dados) return;
+    restoringConfig = true;
+    camposConfiguracao().forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el && dados[id] !== undefined) el.value = dados[id];
+    });
+    const retirada = document.getElementById('empRetirada');
+    if (retirada && dados.empRetirada !== undefined) retirada.checked = dados.empRetirada;
+    restoringConfig = false;
+    marcarSwatch();
+    atualizarSimulador();
+    const status = document.getElementById('saveStatus');
+    if (status) status.textContent = 'Configuração restaurada';
+  }
+  function limparConfiguracao() {
+    if (!confirm('Limpar os dados preenchidos e voltar aos valores iniciais?')) return;
+    try { localStorage.removeItem(CONFIG_STORAGE_KEY); } catch (e) {}
+    window.location.reload();
+  }
+
+  /* ════════════════════════════════════════════════════════
+     INTEGRAÇÃO COM BANCO DE DADOS (MULTI-CLIENTES)
+  ════════════════════════════════════════════════════════ */
+  const API_BASE = window.location.origin.includes('http') ? window.location.origin : 'http://localhost:3000';
+  let clienteAtualId = null;
+  let cardapioAtualId = null;
+
+  async function verificarConexaoBackend() {
+    const badge = document.getElementById('backendBadge');
+    try {
+      const res = await fetch(API_BASE + '/api/status');
+      if (res.ok) {
+        if (badge) { badge.textContent = '● Banco Conectado'; badge.style.background = '#2e7d32'; }
+        await carregarListaClientes();
+      } else throw new Error();
+    } catch (_) {
+      if (badge) {
+        badge.textContent = '○ Banco Offline (Inicie npm start)';
+        badge.style.background = '#d32f2f';
+      }
+      const sel = document.getElementById('selCliente');
+      if (sel) sel.innerHTML = '<option value="">(Servidor offline - inicie o backend)</option>';
+    }
+  }
+
+  async function carregarListaClientes() {
+    try {
+      const busca = document.getElementById('filtroClientes')?.value.trim() || '';
+      const res = await fetch(API_BASE + '/api/clientes?busca=' + encodeURIComponent(busca));
+      const json = await res.json();
+      const sel = document.getElementById('selCliente');
+      if (!sel) return;
+      sel.innerHTML = '<option value="">-- Escolha um cliente (' + json.data.length + ') --</option>';
+      json.data.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.id;
+         opt.textContent = '#' + c.id + ' · ' + c.nome + (c.cep ? ' · CEP ' + c.cep : '') + (c.endereco ? ' · ' + c.endereco : '');
+        sel.appendChild(opt);
+      });
+      if (clienteAtualId) sel.value = clienteAtualId;
+    } catch (e) {
+      console.warn('Erro ao carregar clientes:', e);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const filtro = document.getElementById('filtroClientes');
+    if (filtro) filtro.addEventListener('input', function () { clearTimeout(window.clienteBuscaTimer); window.clienteBuscaTimer = setTimeout(carregarListaClientes, 250); });
+  });
+
+  async function modalNovoCliente() {
+    const nome = prompt('Nome do novo Cliente / Estabelecimento:');
+    if (!nome || !nome.trim()) return;
+    const whatsapp = prompt('WhatsApp de contato (opcional):', '') || '';
+    const cep = prompt('CEP do cliente (opcional):', '') || '';
+    const endereco = prompt('Endereço do cliente (opcional):', '') || '';
+
+    try {
+      const res = await fetch(API_BASE + '/api/clientes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome: nome.trim(), whatsapp: whatsapp.trim(), cep: cep.trim(), endereco: endereco.trim() })
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      alert('✅ Cliente "' + json.data.nome + '" cadastrado com sucesso!');
+      clienteAtualId = json.data.id;
+      await carregarListaClientes();
+      document.getElementById('selCliente').value = clienteAtualId;
+      aoSelecionarCliente();
+    } catch (e) {
+      alert('Erro ao cadastrar cliente: ' + e.message);
+    }
+  }
+
+  async function aoSelecionarCliente() {
+    const selC = document.getElementById('selCliente');
+    clienteAtualId = selC.value ? parseInt(selC.value) : null;
+    const selCard = document.getElementById('selCardapio');
+    const status = document.getElementById('statusBancoInfo');
+    const cliente = Array.from(selC.options).find(option => option.value === selC.value);
+    const resumo = document.getElementById('clienteResumo');
+    if (resumo) resumo.textContent = clienteAtualId ? 'Código: #' + clienteAtualId + ' · ' + (cliente?.textContent || '') : 'Código: -- · Nome: -- · CEP: -- · Endereço: --';
+
+    if (!clienteAtualId) {
+      selCard.innerHTML = '<option value="">-- Selecione um cliente primeiro --</option>';
+      selCard.disabled = true;
+      cardapioAtualId = null;
+      if (status) status.textContent = '';
+      return;
+    }
+
+    try {
+      const res = await fetch(API_BASE + '/api/cardapios?cliente_id=' + clienteAtualId);
+      const json = await res.json();
+      selCard.disabled = false;
+      selCard.innerHTML = '<option value="">+ Criar Novo Cardápio para este cliente</option>';
+      json.data.forEach(card => {
+        const opt = document.createElement('option');
+        opt.value = card.id;
+        opt.textContent = '#' + card.id + ' - ' + card.nome + ' (' + (card.modo_dados || 'static') + ')';
+        selCard.appendChild(opt);
+      });
+
+      if (json.data.length > 0) {
+        selCard.value = json.data[0].id;
+        aoSelecionarCardapio();
+      } else {
+        cardapioAtualId = null;
+        if (status) status.textContent = 'Nenhum cardápio salvo para este cliente ainda. Preencha os campos e clique em "Salvar no Banco".';
+      }
+    } catch (e) {
+      alert('Erro ao buscar cardápios: ' + e.message);
+    }
+  }
+
+  async function aoSelecionarCardapio() {
+    const sel = document.getElementById('selCardapio');
+    const id = sel.value ? parseInt(sel.value) : null;
+    const status = document.getElementById('statusBancoInfo');
+    cardapioAtualId = id;
+
+    if (!id) {
+      if (status) status.textContent = 'Modo: Novo cardápio para o cliente selecionado.';
+      return;
+    }
+
+    try {
+      const res = await fetch(API_BASE + '/api/cardapios/' + id);
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      const card = json.data;
+
+      // Preencher formulário
+      restoringConfig = true;
+      document.getElementById('empNome').value = card.nome || '';
+      document.getElementById('empSlogan').value = card.slogan || '';
+      document.getElementById('empLogo').value = card.logo || '';
+      document.getElementById('empCor').value = card.cor || '#c62828';
+      document.getElementById('empCep').value = card.cep || '';
+      document.getElementById('empRua').value = card.rua || '';
+      document.getElementById('empNumero').value = card.numero || '';
+      document.getElementById('empBairro').value = card.bairro || '';
+      document.getElementById('empCidade').value = card.cidade || '';
+      document.getElementById('empUF').value = card.uf || '';
+      document.getElementById('empWhatsapp').value = card.whatsapp || '';
+      document.getElementById('empPix').value = card.pix || '';
+      document.getElementById('empPixNome').value = card.pix_nome || '';
+      document.getElementById('empHorario').value = card.horario || '';
+      document.getElementById('empTaxaEntrega').value = card.taxa_entrega_texto || '';
+      document.getElementById('empKm').value = card.valor_km || 0;
+      document.getElementById('empMinimo').value = card.valor_minimo || 0;
+      document.getElementById('empRaio').value = card.raio_maximo || 0;
+      document.getElementById('empRetirada').checked = card.permite_retirada === 1;
+
+      if (card.csv_url) document.getElementById('csvUrl').value = card.csv_url;
+      if (card.csv_url_adicionais) document.getElementById('csvUrlAdic').value = card.csv_url_adicionais;
+
+      modoAtual = card.modo_dados || 'static';
+      if (modoAtual === 'csv') {
+        csvUrlSalva = card.csv_url;
+        csvUrlAdicSalva = card.csv_url_adicionais;
+      }
+
+      // Preencher produtos e adicionais se vieram
+      if (card.produtos && card.produtos.length) {
+        cardapioData = card.produtos.map(p => ({
+          id: p.id,
+          nome: p.nome,
+          categoria: p.categoria,
+          subcategoria: p.subcategoria,
+          descricao: p.descricao,
+          preco: p.preco,
+          imagem: p.imagem,
+          temAdicionais: p.tem_adicionais === 1
+        }));
+      } else {
+        cardapioData = [];
+      }
+
+      if (card.adicionais && card.adicionais.length) {
+        adicionaisData = card.adicionais.map(a => ({
+          id: a.id,
+          nome: a.nome,
+          preco: a.preco,
+          imagem: a.imagem
+        }));
+      } else {
+        adicionaisData = [];
+      }
+
+      restoringConfig = false;
+      marcarSwatch();
+      atualizarSimulador();
+      schedulePreview();
+      if (cardapioData.length > 0 || csvUrlSalva) setBtnGerarState(true);
+
+      if (status) status.textContent = '✅ Cardápio #' + id + ' ("' + card.nome + '") carregado do banco de dados.';
+    } catch (e) {
+      alert('Erro ao carregar cardápio: ' + e.message);
+    }
+  }
+
+  async function importarDoBanco() {
+    const sel = document.getElementById('selCardapio');
+    const id = sel.value ? parseInt(sel.value) : null;
+    if (!id) {
+      alert('Selecione um cardápio salvo na lista para importar.');
+      sel.focus();
+      return;
+    }
+    const button = document.querySelector('[onclick="importarDoBanco()"]');
+    if (button) { button.disabled = true; button.textContent = '⏳ Importando...'; }
+    try {
+      await aoSelecionarCardapio();
+      const status = document.getElementById('statusBancoInfo');
+      if (status) status.innerHTML = '<span>✓</span><span>Cardápio importado. Revise os dados e salve quando terminar.</span>';
+    } finally {
+      if (button) { button.disabled = false; button.textContent = '📥 Importar'; }
+    }
+  }
+
+  async function salvarNoBanco() {
+    if (!clienteAtualId) {
+      alert('Selecione ou crie um Cliente primeiro para salvar o cardápio no banco.');
+      document.getElementById('selCliente').focus();
+      return;
+    }
+
+    const payload = {
+      cliente_id: clienteAtualId,
+      nome: gv('empNome') || 'Cardápio Digital',
+      slogan: gv('empSlogan'),
+      logo: gv('empLogo'),
+      cor: gv('empCor') || '#c62828',
+      cep: gv('empCep'),
+      rua: gv('empRua'),
+      numero: gv('empNumero'),
+      bairro: gv('empBairro'),
+      cidade: gv('empCidade'),
+      uf: gv('empUF'),
+      endereco: [(gv('empRua') && gv('empNumero')) ? gv('empRua') + ', ' + gv('empNumero') : gv('empRua'), gv('empBairro')].filter(Boolean).join(' — '),
+      latitude: empGeo ? empGeo.lat : null,
+      longitude: empGeo ? empGeo.lng : null,
+      whatsapp: gv('empWhatsapp').replace(/\D/g, ''),
+      pix: gv('empPix'),
+      pix_nome: gv('empPixNome'),
+      horario: gv('empHorario'),
+      taxa_entrega_texto: gv('empTaxaEntrega'),
+      valor_km: gnum('empKm'),
+      valor_minimo: gnum('empMinimo'),
+      raio_maximo: gnum('empRaio'),
+      permite_retirada: document.getElementById('empRetirada').checked ? 1 : 0,
+      modo_dados: modoAtual,
+      csv_url: modoAtual === 'csv' ? csvUrlSalva : '',
+      csv_url_adicionais: modoAtual === 'csv' ? csvUrlAdicSalva : '',
+      produtos: cardapioData,
+      adicionais: adicionaisData
+    };
+
+    const isUpdate = !!cardapioAtualId;
+    const url = isUpdate ? (API_BASE + '/api/cardapios/' + cardapioAtualId) : (API_BASE + '/api/cardapios');
+    const method = isUpdate ? 'PUT' : 'POST';
+
+    try {
+      const res = await fetch(url, {
+        method: method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+
+      if (!isUpdate && json.data && json.data.id) {
+        cardapioAtualId = json.data.id;
+      }
+      alert('💾 Cardápio salvo com sucesso no banco de dados!');
+      await aoSelecionarCliente();
+      if (cardapioAtualId) document.getElementById('selCardapio').value = cardapioAtualId;
+    } catch (e) {
+      alert('Erro ao salvar no banco: ' + e.message);
+    }
+  }
+
+  async function duplicarCardapioAtual() {
+    if (!cardapioAtualId) {
+      alert('Abra um cardápio salvo para duplicar.');
+      return;
+    }
+    const novoNome = prompt('Nome para o cardápio duplicado:', (gv('empNome') || 'Cardápio') + ' (Cópia)');
+    if (!novoNome) return;
+
+    try {
+      const res = await fetch(API_BASE + '/api/cardapios/' + cardapioAtualId + '/duplicar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ novo_cliente_id: clienteAtualId, novo_nome: novoNome })
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      alert('✅ Cardápio duplicado com sucesso!');
+      await aoSelecionarCliente();
+      document.getElementById('selCardapio').value = json.data.id;
+      aoSelecionarCardapio();
+    } catch (e) {
+      alert('Erro ao duplicar cardápio: ' + e.message);
+    }
+  }
+
+  function collectEmpresa() {
+    const rua = gv('empRua'), numero = gv('empNumero'), bairro = gv('empBairro');
+    const cidadeNome = gv('empCidade'), uf = gv('empUF').toUpperCase();
+    const endereco = [(rua && numero) ? rua + ', ' + numero : rua, bairro].filter(Boolean).join(' — ');
+    return {
+      nome: gv('empNome') || 'Cardápio Digital',
+      slogan: gv('empSlogan'),
+      logo: logoDataUrl || gv('empLogo'),
+      cor: document.getElementById('empCor').value || DEFAULT_COR,
+      endereco: endereco,
+      cidade: cidadeNome ? cidadeNome + (uf ? ' / ' + uf : '') : '',
+      cep: gv('empCep'), rua: rua, numero: numero, bairro: bairro, cidadeNome: cidadeNome, uf: uf,
+      lat: empGeo ? empGeo.lat : null, lng: empGeo ? empGeo.lng : null,
+      whatsapp: gv('empWhatsapp').replace(/\D/g, ''),
+      pix: gv('empPix'), pixNome: gv('empPixNome'),
+      horario: gv('empHorario'), taxa: gv('empTaxaEntrega'),
+      valorKm: gnum('empKm'), minimo: gnum('empMinimo'), raio: gnum('empRaio'),
+      retirada: document.getElementById('empRetirada').checked,
+      csvUrl: csvUrlSalva, csvUrlAdic: csvUrlAdicSalva
+    };
+  }
+
+  /* ── Cor / tema ── */
+  function shade(hex, p) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const t = p < 0 ? 0 : 255, q = Math.abs(p);
+    r = Math.round((t - r) * q + r); g = Math.round((t - g) * q + g); b = Math.round((t - b) * q + b);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function themeCSS(hex) {
+    if (!/^#[0-9a-fA-F]{6}$/.test(hex || '')) hex = DEFAULT_COR;
+    const n = parseInt(hex.slice(1), 16), rgb = (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+    const lt = shade(hex, 0.3);
+    return ':root{--accent:' + hex + ';--accent-hover:' + shade(hex, -0.15) + ';--accent-light:rgba(' + rgb + ',0.12);--border-focus:' + hex +
+      ';--header-bg:linear-gradient(135deg,' + hex + ',' + shade(hex, -0.45) + ')}\n' +
+      'body.dark-mode{--accent:' + lt + ';--accent-hover:' + hex + ';--accent-light:rgba(' + rgb + ',0.22);--border-focus:' + lt +
+      ';--header-bg:linear-gradient(135deg,' + shade(hex, -0.3) + ',' + shade(hex, -0.6) + ')}';
+  }
+  function setCor(hex) {
+    document.getElementById('empCor').value = hex;
+    marcarSwatch();
+    schedulePreview();
+  }
+  function marcarSwatch() {
+    const cur = document.getElementById('empCor').value.toLowerCase();
+    document.querySelectorAll('.swatch').forEach(function (s) {
+      const c = s.getAttribute('onclick').match(/#[0-9a-f]{6}/i);
+      s.classList.toggle('on', !!c && c[0].toLowerCase() === cur);
+    });
+  }
+
+  /* ── Logo (upload redimensionado para base64) ── */
+  function limparLogo() {
+    logoDataUrl = '';
+    document.getElementById('empLogoFile').value = '';
+    document.getElementById('logoPrev').style.display = 'none';
+    document.getElementById('btnLogoClear').style.display = 'none';
+    schedulePreview();
+  }
+  function onLogoFile(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = function () {
+      const s = Math.min(1, 256 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      logoDataUrl = c.toDataURL('image/png');
+      URL.revokeObjectURL(url);
+      const p = document.getElementById('logoPrev');
+      p.src = logoDataUrl; p.style.display = 'block';
+      document.getElementById('btnLogoClear').style.display = 'inline-flex';
+      schedulePreview();
+    };
+    img.onerror = function () { alert('Não foi possível ler essa imagem.'); };
+    img.src = url;
+  }
+
+  /* ── CEP / localização da empresa ── */
+  function setGeo(html, cls) {
+    document.getElementById('geoStatus').innerHTML = '<span class="status-badge ' + cls + '">' + html + '</span>';
+  }
+  async function buscarCepEmpresa() {
+    const el = document.getElementById('empCep');
+    maskCepGen(el);
+    const d = el.value.replace(/\D/g, '');
+    if (d.length !== 8) { setGeo('⚠️ Digite um CEP com 8 dígitos', 'status-wait'); return; }
+    setGeo('⏳ Buscando CEP…', 'status-wait');
+    const r = await viaCEP(d);
+    if (!r) { setGeo('⚠️ CEP não encontrado. Preencha o endereço e clique em “Localizar no mapa”.', 'status-wait'); return; }
+    if (r.rua) document.getElementById('empRua').value = r.rua;
+    if (r.bairro) document.getElementById('empBairro').value = r.bairro;
+    document.getElementById('empCidade').value = r.cidade;
+    document.getElementById('empUF').value = r.uf;
+    if (!gv('empNumero')) document.getElementById('empNumero').focus();
+    clearTimeout(geoTimer);
+    await localizarEmpresa();
+  }
+  async function localizarEmpresa() {
+    const seq = ++geoSeq;
+    setGeo('⏳ Localizando no mapa…', 'status-wait');
+    const e = collectEmpresa();
+    const g = await geocodeBR({ rua: e.rua, numero: e.numero, bairro: e.bairro, cidade: e.cidadeNome, uf: e.uf, cep: e.cep });
+    if (seq !== geoSeq) return null;
+    if (!g) { empGeo = null; setGeo('❌ Não consegui localizar. Confira CEP, número e cidade.', 'status-wait'); return null; }
+    empGeo = g;
+    const nivel = { endereco: 'endereço', rua: 'rua', cep: 'CEP', bairro: 'bairro' }[g.precisao] || '';
+    setGeo('✅ Empresa localizada (' + nivel + ') — <a href="https://www.openstreetmap.org/?mlat=' + g.lat + '&mlon=' + g.lng + '#map=17/' + g.lat + '/' + g.lng + '" target="_blank" style="color:inherit">ver no mapa</a>', 'status-ok');
+    schedulePreview();
+    return g;
+  }
+  function enderecoAlterado() {
+    empGeo = null; geoSeq++;
+    setGeo('📍 Endereço alterado — localizando…', 'status-wait');
+    clearTimeout(geoTimer);
+    geoTimer = setTimeout(function () {
+      if (gv('empRua') && gv('empCidade')) localizarEmpresa();
+      else if (gv('empCep').replace(/\D/g, '').length === 8) localizarEmpresa();
+      else setGeo('📍 Informe o CEP para localizar a empresa no mapa', 'status-wait');
+    }, 1600);
+  }
+
+  /* ── Simulador de taxa ── */
+  function atualizarSimulador() {
+    const km = gnum('empKm'), min = gnum('empMinimo');
+    const el = document.getElementById('simulador');
+    if (!km && !min) { el.innerHTML = '⚠️ Cálculo automático desativado (valor por km e mínimo zerados).'; return; }
+    const ex = [1, 3, 5, 10].map(function (d) { return d + ' km → <b>' + moeda(calcFrete(d, { valorKm: km, minimo: min, raio: 0 }).taxa) + '</b>'; });
+    el.innerHTML = '🧮 <b>Simulação da taxa:</b> ' + ex.join(' &nbsp;•&nbsp; ');
+  }
+
+  /* ── Prévia real (mesmo HTML que será baixado) ── */
+  function montarPreview() {
+    const empresa = collectEmpresa();
+    cardapioData = associarImagensOffline(cardapioData);
+    const modoPreview = modoAtual === 'xlsxNetlify' ? 'xlsxHosted' : modoAtual;
+    if (modoAtual === 'csv' && csvUrlSalva) {
+      if (cardapioData.length && cardapioData[0] && cardapioData[0].nome) {
+        return { html: buildClientHTML(empresa, cardapioData, adicionaisData, 'static'), demo: false, fonte: cardapioData.length + ' produtos carregados da planilha' };
+      }
+      return { html: buildClientHTML(empresa, [], [], 'csv'), demo: false, fonte: 'planilha online (CSV)' };
+    }
+    if (modoPreview === 'xlsxHosted' && cardapioData.length && xlsxNetlifyFile) {
+      return { html: buildClientHTML(empresa, cardapioData, adicionaisData, 'static'), demo: false, fonte: cardapioData.length + ' produtos da planilha' };
+    }
+    if (cardapioData.length && cardapioData[0] && cardapioData[0].nome) {
+      return { html: buildClientHTML(empresa, cardapioData, adicionaisData, 'static'), demo: false, fonte: cardapioData.length + ' produtos da planilha' };
+    }
+    return { html: buildClientHTML(empresa, DEMO_ITENS, DEMO_ADIC, 'static'), demo: true, fonte: 'dados de exemplo' };
+  }
+  function candidatosCSV(url) {
+    const lista = [];
+    try {
+      url = String(url || '').trim();
+      if (!url) return lista;
+      const u = new URL(url);
+      if (u.pathname.includes('/spreadsheets/d/e/')) {
+        const gid = u.searchParams.get('gid') || (u.hash.match(/gid=(\d+)/) || [])[1] || '0';
+        let basePath = u.pathname.replace(/\/pubhtml\/?$/, '/pub');
+        if (!basePath.endsWith('/pub')) basePath = basePath.replace(/\/$/, '') + '/pub';
+        lista.push(u.origin + basePath + '?gid=' + encodeURIComponent(gid) + '&single=true&output=csv');
+        lista.push(u.origin + basePath + '?output=csv');
+        lista.push(url);
+        return [...new Set(lista)];
+      }
+      const match = u.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (match && match[1] && match[1] !== 'e') {
+        const id = match[1];
+        const gid = u.searchParams.get('gid') || (u.hash.match(/gid=(\d+)/) || [])[1] || '0';
+        lista.push('https://docs.google.com/spreadsheets/d/' + id + '/export?format=csv&gid=' + encodeURIComponent(gid));
+        lista.push('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(gid));
+        lista.push('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv');
+      }
+    } catch (_) {}
+    if (url) lista.push(url);
+    return [...new Set(lista)];
+  }
+
+  async function obterCSVTextoComProxy(url) {
+    if (!url) return '';
+    // 1. Tentar diretamente com candidatos gerados
+    const candidatos = candidatosCSV(url);
+    for (const cand of candidatos) {
+      try {
+        const r = await fetch(cand, { cache: 'no-store' });
+        if (r.ok) {
+          const t = await r.text();
+          const ini = t.trim().slice(0, 15).toLowerCase();
+          if (t.trim() && !ini.startsWith('<!doctype') && !ini.startsWith('<html')) return t;
+        }
+      } catch (_) {}
+    }
+    // 2. Tentar via backend proxy local
+    try {
+      const origin = (window.location.protocol.startsWith('http')) ? window.location.origin : 'http://localhost:3000';
+      const rProxy = await fetch(origin + '/api/proxy-csv?url=' + encodeURIComponent(url));
+      if (rProxy.ok) {
+        const t = await rProxy.text();
+        const ini = t.trim().slice(0, 15).toLowerCase();
+        if (t.trim() && !ini.startsWith('<!doctype') && !ini.startsWith('<html')) return t;
+      }
+    } catch (_) {}
+    // 3. Tentar proxy público caso o servidor local não esteja rodando
+    try {
+      const rCors = await fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(url));
+      if (rCors.ok) {
+        const t = await rCors.text();
+        const ini = t.trim().slice(0, 15).toLowerCase();
+        if (t.trim() && !ini.startsWith('<!doctype') && !ini.startsWith('<html')) return t;
+      }
+    } catch (_) {}
+    throw new Error('Não foi possível obter dados da planilha. Verifique se o compartilhamento está público ("Qualquer pessoa com o link") ou publicado na web.');
+  }
+
+  async function carregarCSVParaPreview() {
+    if (modoAtual !== 'csv' || !csvUrlSalva) return false;
+    try {
+      const texto = await obterCSVTextoComProxy(csvUrlSalva);
+      const rows = parseCSV(texto);
+      const itens = rows.map(function (r, idx) {
+        const nome = findValLocal(r, ['produto', 'nome']);
+        if (!nome) return null;
+        const precoVal = findValLocal(r, ['preco', 'preço', 'valor']);
+        const preco = parseFloat(String(precoVal || '0').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
+        const adic = findValLocal(r, ['adicionais', 'adicional']);
+        return { id: idx + 1, categoria: String(findValLocal(r, ['categoria']) || 'Outros').trim(), subcategoria: String(findValLocal(r, ['subcategoria']) || '').trim(), nome: String(nome).trim(), descricao: String(findValLocal(r, ['descrição', 'descricao']) || '').trim(), preco: preco, imagem: '', imagemNome: String(nome).trim(), temAdicionais: String(adic).toLowerCase().trim() === 'sim' };
+      }).filter(Boolean);
+      if (!itens.length) throw new Error('Nenhum produto encontrado.');
+       cardapioData = associarImagensOffline(itens);
+      if (csvUrlAdicSalva) {
+        try {
+          const textoAdic = await obterCSVTextoComProxy(csvUrlAdicSalva);
+          if (textoAdic) adicionaisData = mapAdicionaisLocal(parseCSV(textoAdic));
+        } catch (e) { adicionaisData = []; }
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+  function mapAdicionaisLocal(rows) {
+    return rows.map(function (r, idx) {
+      const nome = findValLocal(r, ['nome', 'produto', 'adicional', 'adicionais', 'item']) || Object.values(r)[0];
+      const preco = parseFloat(String(findValLocal(r, ['preco', 'preço', 'valor']) || '0').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
+      const imageName = String(findValLocal(r, ['imagemurl', 'imagem', 'foto', 'url']) || '').trim();
+      const file = encontrarImagemOffline({ nome: nome, imagemNome: imageName });
+      return { id: idx + 1, nome: String(nome || '').trim(), preco: preco, imagem: file ? URL.createObjectURL(file) : (catalogImageFiles.length ? '' : converterDriveURL(imageName)), imagemFile: file || null };
+    }).filter(function (a) { return a.nome; });
+  }
+  async function atualizarPreview() {
+    const frame = document.getElementById('previewFrame');
+    if (!frame) return;
+    const seq = ++previewLoadSeq;
+    if (modoAtual === 'csv' && csvUrlSalva && !cardapioData.length) {
+      document.getElementById('previewInfo').innerHTML = '⏳ Carregando os produtos da planilha para a prévia...';
+      const carregou = await carregarCSVParaPreview();
+      if (seq !== previewLoadSeq) return;
+      if (!carregou) {
+        document.getElementById('previewInfo').innerHTML = '⚠️ A planilha não pôde ser carregada na prévia. O link foi salvo e será tentado novamente no cardápio publicado.';
+      }
+    }
+    if (modoAtual === 'csv' && csvUrlSalva && catalogImageFiles.length && cardapioData.length) {
+      cardapioData = associarImagensOffline(cardapioData);
+    }
+    let y = 0;
+    try { y = frame.contentWindow.scrollY || 0; } catch (e) {}
+    const p = montarPreview();
+    frame.onload = function () { try { frame.contentWindow.scrollTo(0, y); } catch (e) {} };
+    frame.onerror = function () {
+      document.getElementById('previewInfo').textContent = 'Não foi possível renderizar a prévia. Verifique o console do navegador.';
+    };
+    frame.srcdoc = p.html;
+    document.getElementById('previewInfo').innerHTML = (p.demo ? '💡 Usando <b>dados de exemplo</b> — carregue a planilha para ver o cardápio real. ' : '✅ Exibindo ' + p.fonte + '. ') +
+      'O conteúdo é o mesmo HTML que será baixado para o Netlify.';
+  }
+  function mudarModoPreview(modo) {
+    const device = document.getElementById('previewDevice');
+    if (!device) return;
+    device.className = 'preview-device' + (modo === 'mobile' ? '' : ' ' + modo);
+    document.querySelectorAll('[data-preview-mode]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-preview-mode') === modo);
+    });
+  }
+  function schedulePreview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(atualizarPreview, 500);
+  }
+  function abrirPreviewNovaAba(jaTentouCarregar) {
+    if (!jaTentouCarregar && modoAtual === 'csv' && csvUrlSalva && !cardapioData.length) {
+      carregarCSVParaPreview().then(function () { abrirPreviewNovaAba(true); });
+      return;
+    }
+    const html = montarPreview().html;
+    const janela = window.open('', '_blank');
+    if (!janela) { alert('O navegador bloqueou a nova aba. Permita pop-ups para visualizar o cardápio final.'); return; }
+    try {
+      const doc = janela.document;
+      doc.open('text/html', 'replace');
+      doc.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Carregando prévia...</title></head><body><p style="font-family:Arial;padding:24px">Carregando cardápio...</p></body></html>');
+      doc.close();
+      setTimeout(function () {
+        doc.open('text/html', 'replace');
+        doc.write(html);
+        doc.close();
+      }, 0);
+    } catch (e) {
+      janela.close();
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      window.open(url, '_blank');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 300000);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    restaurarConfiguracao();
+    const geoIds = ['empCep', 'empRua', 'empNumero', 'empBairro', 'empCidade', 'empUF'];
+    document.querySelectorAll('.gen-form input').forEach(function (el) {
+      el.addEventListener('input', function () {
+        if (geoIds.indexOf(el.id) !== -1 && el.id !== 'empCep') enderecoAlterado();
+        if (el.id === 'empKm' || el.id === 'empMinimo') atualizarSimulador();
+        if (el.id === 'empCor') marcarSwatch();
+        salvarConfiguracao();
+        schedulePreview();
+      });
+      el.addEventListener('change', function () { salvarConfiguracao(); schedulePreview(); });
+    });
+    document.getElementById('empLogoFile').addEventListener('change', onLogoFile);
+    document.getElementById('empCep').addEventListener('input', function () {
+      empGeo = null; geoSeq++;
+      if (this.value.replace(/\D/g, '').length === 8) buscarCepEmpresa();
+    });
+    atualizarSimulador();
+    atualizarPreview();
+    verificarConexaoBackend();
+  });
+
+  /* ── PARSER DE CSV ── */
+  function parseCSV(str) {
+    const arr = [];
+    str = String(str || '').replace(/^\uFEFF/, '');
+    const primeiraLinha = str.split(/\r\n|\n|\r/, 1)[0] || '';
+    const separador = (primeiraLinha.split(';').length > primeiraLinha.split(',').length) ? ';' : ',';
+    let quote = false;
+    for (let row = 0, col = 0, c = 0; c < str.length; c++) {
+      let cc = str[c], nc = str[c+1];
+      arr[row] = arr[row] || [];
+      arr[row][col] = arr[row][col] || '';
+      if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+      if (cc == '"') { quote = !quote; continue; }
+      if ((cc == separador || (separador === ';' && cc === '\t')) && !quote) { ++col; continue; }
+      if (cc == '\r' && nc == '\n' && !quote) { ++row; col = 0; ++c; continue; }
+      if (cc == '\n' && !quote) { ++row; col = 0; continue; }
+      if (cc == '\r' && !quote) { ++row; col = 0; continue; }
+      arr[row][col] += cc;
+    }
+    if (arr.length === 0) return [];
+    const headers = arr[0].map(h => h.replace(/^\uFEFF/, '').trim());
+    const json = [];
+    for (let i = 1; i < arr.length; i++) {
+      if (arr[i].length === 1 && arr[i][0] === '') continue;
+      const obj = {};
+      for (let j = 0; j < headers.length; j++) {
+        obj[headers[j]] = (arr[i][j] || '').trim();
+      }
+      json.push(obj);
+    }
+    return json;
+  }
+
+  function prepararCSV() {
+    const url = document.getElementById('csvUrl').value.trim();
+    const urlAdic = document.getElementById('csvUrlAdic').value.trim();
+    if (!url) { alert('Insira o link da planilha principal (CSV)'); document.getElementById('csvUrl').focus(); return; }
+    try { new URL(url); } catch (e) { alert('Informe um link válido para a planilha principal.'); document.getElementById('csvUrl').focus(); return; }
+    csvUrlSalva = converterGoogleSheetsURL(url);
+    csvUrlAdicSalva = urlAdic ? converterGoogleSheetsURL(urlAdic) : '';
+    modoAtual = 'csv';
+    window.usarImagensOffline = catalogImageFiles.length > 0;
+    if (catalogImageFiles.length) document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">⏳ Carregando produtos online e associando imagens locais...</span>';
+    cardapioData = [];
+    adicionaisData = [];
+    if (!catalogImageFiles.length) document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">⏳ Link salvo. Carregando a planilha online...</span>';
+    setBtnGerarState(true);
+    document.getElementById('btnGerar').scrollIntoView({ behavior: 'smooth' });
+    salvarConfiguracao();
+    testarCSVOnline();
+  }
+
+  async function testarCSVOnline() {
+    try {
+      const texto = await obterCSVTextoComProxy(csvUrlSalva);
+      const rows = parseCSV(texto);
+       const produtos = rows.filter(function (r) { return findValLocal(r, ['produto','nome']); });
+      if (!produtos.length) throw new Error('Nenhum produto encontrado. Confira o cabeçalho da aba.');
+      
+       const itensComImagem = produtos.map(function (r, idx) {
+         const nome = findValLocal(r, ['produto', 'nome']);
+           return { id: idx + 1, nome: String(nome).trim(), categoria: String(findValLocal(r, ['categoria']) || 'Outros').trim(), subcategoria: String(findValLocal(r, ['subcategoria']) || '').trim(), descricao: String(findValLocal(r, ['descricao', 'descrição']) || '').trim(), preco: parseFloat(String(findValLocal(r, ['preco', 'preço', 'valor']) || '0').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0, imagem: '', imagemNome: nome, temAdicionais: !!findValLocal(r, ['adicionais', 'adicional']) };
+       });
+       cardapioData = associarImagensOffline(itensComImagem);
+       modoAtual = 'csv';
+       let msgAdic = '';
+      if (csvUrlAdicSalva) {
+        try {
+          const tAdic = await obterCSVTextoComProxy(csvUrlAdicSalva);
+          if (tAdic) {
+            const rAdic = parseCSV(tAdic);
+            adicionaisData = mapAdicionaisLocal(rAdic);
+            msgAdic = ' + ' + adicionaisData.length + ' adicionais';
+          }
+        } catch (_) {}
+      }
+
+       const comImagens = cardapioData.filter(function (item) { return item.imagemFile; }).length;
+       document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-ok">✅ ' + produtos.length + ' produtos carregados' + (catalogImageFiles.length ? ' · ' + comImagens + ' imagens locais associadas' : '') + msgAdic + '.</span>';
+      setBtnGerarState(true);
+      atualizarPreview();
+    } catch (e) {
+      document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">⚠️ Link salvo, mas o navegador não conseguiu testar o CSV (' + escHTML(e.message) + '). O cardápio tentará carregar a planilha quando for aberto.</span>';
+      setBtnGerarState(true);
+      atualizarPreview();
+    }
+  }
+
+  async function carregarModoHibrido() {
+    const url = document.getElementById('hybridCsvUrl').value.trim();
+    const urlAdic = document.getElementById('hybridCsvUrlAdic').value.trim();
+    if (!url) return alert('Informe o link CSV dos produtos.');
+    if (!hybridImageFiles.length) return alert('Selecione a pasta local de imagens.');
+    csvUrlSalva = converterGoogleSheetsURL(url);
+    csvUrlAdicSalva = urlAdic ? converterGoogleSheetsURL(urlAdic) : '';
+    modoAtual = 'csv';
+    document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">⏳ Carregando dados online e imagens locais...</span>';
+    await testarCSVOnline();
+  }
+  function findValLocal(row, keys) {
+    const normalizadas = keys.map(function (key) { return key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); });
+    const k = Object.keys(row).find(function (key) { return normalizadas.includes(key.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()); });
+    return k ? row[k] : '';
+  }
+
+  /* ── EXCEL PARA HOSPEDAR JUNTO (NETLIFY) ── */
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.mode-tab').forEach(function (button) {
+      button.addEventListener('click', function () {
+        ativarModoEntrada(button.dataset.mode);
+      });
+    });
+    document.getElementById('hybridImagesFolder')?.addEventListener('change', e => { hybridImageFiles = Array.from(e.target.files || []); catalogImageFiles = hybridImageFiles; document.getElementById('hybridFolderName').textContent = hybridImageFiles.length + ' imagem(ns) selecionada(s)'; });
+  document.getElementById('btnLoadHybrid')?.addEventListener('click', carregarModoHibrido);
+  document.getElementById('offlineProductsCsv')?.addEventListener('change', e => { offlineProductsFile = e.target.files[0] || null; document.getElementById('offlineProductsName').textContent = offlineProductsFile ? offlineProductsFile.name : ''; });
+  document.getElementById('offlineImagesCsv')?.addEventListener('change', e => { offlineImagesCsvFile = e.target.files[0] || null; document.getElementById('offlineImagesName').textContent = offlineImagesCsvFile ? offlineImagesCsvFile.name : ''; });
+  document.getElementById('offlineImagesFolder')?.addEventListener('change', e => { attachCatalogImages(e.target.files); document.getElementById('offlineFolderName').textContent = e.target.files.length + ' imagem(ns)'; });
+  document.getElementById('btnLoadOffline')?.addEventListener('click', loadOfflineContent);
+  const catalogImagesFolder = document.getElementById('catalogImagesFolder');
+  if (catalogImagesFolder) catalogImagesFolder.addEventListener('change', function (event) {
+    attachCatalogImages(event.target.files);
+  });
+  document.getElementById('xlsxFileNetlify').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!/\.(xlsx|xls)$/i.test(file.name)) { alert('Selecione um arquivo Excel .xlsx ou .xls.'); e.target.value = ''; return; }
+      xlsxNetlifyFile = file;
+      document.getElementById('xlsxNameNetlify').textContent = '📦 ' + file.name + ' (será baixado junto ao .html)';
+      document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">⏳ Lendo planilha para pré-visualização...</span>';
+
+      const reader = new FileReader();
+       reader.onload = function(evt) {
+         let wb;
+         try { wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' }); }
+         catch (err) { document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">❌ Não foi possível ler esse arquivo Excel.</span>'; return; }
+         if (!wb.SheetNames.length) { document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">❌ A planilha não possui abas.</span>'; return; }
+        const wsCardapio = wb.Sheets[wb.SheetNames[0]];
+        const jsonCardapio = XLSX.utils.sheet_to_json(wsCardapio);
+        let jsonAdicionais = [];
+        const nomeAba = wb.SheetNames.find(n => n.toUpperCase() === 'ADICIONAIS') || (wb.SheetNames.length > 1 ? wb.SheetNames[1] : null);
+        if (nomeAba) jsonAdicionais = XLSX.utils.sheet_to_json(wb.Sheets[nomeAba]);
+        modoAtual = 'xlsxNetlify';
+        csvUrlSalva = '';
+        csvUrlAdicSalva = '';
+        processarPlanilha(jsonCardapio, jsonAdicionais);
+      };
+      reader.readAsArrayBuffer(file);
+    });
+  });
+
+  /* ── FILE UPLOAD ── */
+  document.getElementById('xlsxFile').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!/\.(xlsx|xls)$/i.test(file.name)) { alert('Selecione um arquivo Excel .xlsx ou .xls.'); e.target.value = ''; return; }
+    document.getElementById('xlsxName').textContent = file.name;
+    modoAtual = 'xlsx'; csvUrlSalva = ''; csvUrlAdicSalva = '';
+
+    const reader = new FileReader();
+    reader.onload = function(evt) {
+      let wb;
+      try { wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' }); }
+      catch (err) { document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">❌ Não foi possível ler esse arquivo Excel.</span>'; return; }
+      if (!wb.SheetNames.length) { document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">❌ A planilha não possui abas.</span>'; return; }
+      const wsCardapio = wb.Sheets[wb.SheetNames[0]];
+      const jsonCardapio = XLSX.utils.sheet_to_json(wsCardapio);
+      
+      let jsonAdicionais = [];
+      const nomeAbaAdicionais = wb.SheetNames.find(n => n.toUpperCase() === 'ADICIONAIS') || (wb.SheetNames.length > 1 ? wb.SheetNames[1] : null);
+      if (nomeAbaAdicionais) {
+        const wsAdicionais = wb.Sheets[nomeAbaAdicionais];
+        jsonAdicionais = XLSX.utils.sheet_to_json(wsAdicionais);
+      }
+      
+      processarPlanilha(jsonCardapio, jsonAdicionais);
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  function processarPlanilha(rowsCardapio, rowsAdicionais) {
+    
+    function findVal(row, keys) {
+      const normalizadas = keys.map(k => k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+      const k = Object.keys(row).find(key => normalizadas.includes(key.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
+      return k ? row[k] : '';
+    }
+
+    cardapioData = rowsCardapio
+      .filter(r => r.Produto || r.produto || findVal(r, ['produto','nome']))
+      .map((r, idx) => {
+        const precoVal = findVal(r, ['preco', 'preço', 'valor']);
+        const precoStr = (precoVal || '0').toString().replace(',', '.').replace(/[^0-9.-]/g, '');
+        const preco = parseFloat(precoStr);
+        const img = findVal(r, ['imagemurl', 'imagem', 'foto', 'url']);
+        const adic = findVal(r, ['adicionais', 'adicional']);
+        const temAdic = adic.toString().toLowerCase().trim() === 'sim';
+        return {
+          id: r.id || idx + 1,
+          categoria:    (findVal(r, ['categoria']) || 'Outros').toString().trim(),
+          subcategoria: (findVal(r, ['subcategoria']) || '').toString().trim(),
+          nome:         (findVal(r, ['produto', 'nome']) || '').toString().trim(),
+          descricao:    (findVal(r, ['descrição', 'descricao']) || '').toString().trim(),
+          preco:        isNaN(preco) ? 0 : preco,
+          imagem:       converterDriveURL(img.toString().trim()),
+          temAdicionais: temAdic
+        };
+      });
+
+    if (!cardapioData.length) {
+      document.getElementById('xlsxStatus').innerHTML = '<span class="status-badge status-wait">❌ Nenhum produto encontrado. Confira a coluna Produto/Nome.</span>';
+      setBtnGerarState(false);
+      document.getElementById('statsRow').style.display = 'none';
+      document.getElementById('previewWrap').style.display = 'none';
+      return;
+    }
+
+    adicionaisData = rowsAdicionais
+      .filter(r => Object.keys(r).length > 0)
+      .map((r, idx) => {
+        const precoVal = findVal(r, ['preco', 'preço', 'valor']);
+        const precoStr = (precoVal || '0').toString().replace(',', '.').replace(/[^0-9.-]/g, '');
+        const preco = parseFloat(precoStr);
+        const img = findVal(r, ['imagemurl', 'imagem', 'foto', 'url']);
+        const nomePossivel = findVal(r, ['nome', 'produto', 'adicional', 'adicionais', 'item']);
+        const nomeReal = nomePossivel || Object.values(r)[0];
+        return {
+          id: idx + 1,
+          nome: (nomeReal || '').toString().trim(),
+          preco: isNaN(preco) ? 0 : preco,
+          imagem: img ? converterDriveURL(String(img).trim()) : ''
+        };
+      })
+      .filter(a => a.nome !== '');
+
+    const cats = [...new Set(cardapioData.map(i => i.categoria))];
+    const comImg = cardapioData.filter(i => i.imagem).length;
+
+    // Stats
+    document.getElementById('stTotal').textContent = cardapioData.length;
+    document.getElementById('stCats').textContent  = cats.length;
+    document.getElementById('stComImg').textContent = comImg;
+    document.getElementById('statsRow').style.display = 'flex';
+
+    // Status badge
+    document.getElementById('xlsxStatus').innerHTML =
+      `<span class="status-badge status-ok">✅ ${cardapioData.length} produtos carregados em ${cats.length} categorias. ${adicionaisData.length > 0 ? adicionaisData.length + ' adicionais.' : ''}</span>`;
+
+    // Preview table
+    const tbody = document.getElementById('previewBody');
+    tbody.innerHTML = '';
+    cardapioData.forEach((item, i) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td style="color:#666">${i+1}</td>
+        <td><span class="cat-chip">${item.categoria}</span></td>
+        <td>${item.nome} ${item.temAdicionais ? '<span style="font-size:0.8em;color:#ff9800;border:1px solid #ff9800;border-radius:3px;padding:1px 3px;margin-left:5px;">+Adic</span>' : ''}</td>
+        <td style="color:#81c784; font-weight:700">R$ ${item.preco.toFixed(2).replace('.',',')}</td>
+        <td>${item.imagem ? '<span style="color:#81c784">✔</span>' : '<span style="color:#555">—</span>'}</td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById('previewWrap').style.display = 'block';
+
+    setBtnGerarState(true);
+    schedulePreview();
+  }
+
+  function converterDriveURL(url) {
+    if (!url || url === 'NaN' || url === 'nan') return '';
+    url = url.trim();
+    if (url.includes('drive.google.com')) {
+      const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+    }
+    return url;
+  }
+
+  function configurarPastaDrive(url) {
+    const campo = document.getElementById('driveFolderUrl');
+    if (campo && url) campo.value = url;
+  }
+
+  function converterGoogleSheetsURL(url) {
+    try {
+      url = String(url || '').trim();
+      if (!url) return '';
+      const parsed = new URL(url);
+      if (parsed.pathname.includes('/spreadsheets/d/e/')) {
+        const gid = parsed.searchParams.get('gid') || (parsed.hash.match(/gid=(\d+)/) || [])[1] || '0';
+        let basePath = parsed.pathname.replace(/\/pubhtml\/?$/, '/pub');
+        if (!basePath.endsWith('/pub')) {
+          basePath = basePath.replace(/\/$/, '');
+          if (!basePath.endsWith('/pub')) basePath += '/pub';
+        }
+        return parsed.origin + basePath + '?gid=' + encodeURIComponent(gid) + '&single=true&output=csv';
+      }
+      const match = parsed.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      if (match && match[1] && match[1] !== 'e') {
+        const gid = parsed.searchParams.get('gid') || (parsed.hash.match(/gid=(\d+)/) || [])[1] || '0';
+        return 'https://docs.google.com/spreadsheets/d/' + match[1] + '/export?format=csv&gid=' + encodeURIComponent(gid);
+      }
+      return url;
+    } catch (_) { return url; }
+  }
+
+  /* ════════════════════════════════════════════════════════
+  /* ════════════════════════════════════════════════════════
+     GERADOR DO HTML E PACOTE ZIP DO CLIENTE
+  ════════════════════════════════════════════════════════ */
+  async function gerarCardapio(formatoForcado) {
+    const btnPrincipal = document.getElementById('btnGerar');
+    const btnSecundario = document.getElementById('btnGerarHtml');
+    const txtOriginal = btnPrincipal ? btnPrincipal.innerHTML : '';
+    const txtSecOriginal = btnSecundario ? btnSecundario.innerHTML : '';
+
+    const empresa = collectEmpresa();
+    const nome = empresa.nome || 'Cardapio';
+
+    if (!empresa.whatsapp) { alert('Preencha o número de WhatsApp!'); return; }
+
+    const temDados = (cardapioData && cardapioData.length > 0);
+    const temCsv = (modoAtual === 'csv' && (csvUrlSalva || document.getElementById('csvUrl')?.value.trim()));
+    const temDrive = !!document.getElementById('driveFolderUrl')?.value.trim();
+
+    if (!temDados && !temCsv && !temDrive) {
+      alert('Carregue uma planilha ou cardápio antes de gerar.');
+      return;
+    }
+
+    if (empresa.valorKm > 0 || empresa.minimo > 0) {
+      if (!empresa.cep && !empresa.rua) { alert('Para calcular a entrega pela rota, preencha o CEP e o endereço da empresa.'); return; }
+      if (!empresa.lat) {
+        const g = await localizarEmpresa();
+        if (g) { empresa.lat = g.lat; empresa.lng = g.lng; }
+        else if (!confirm('Não consegui localizar o endereço da empresa no mapa agora. O cardápio tentará localizar sozinho no momento do pedido.\n\nGerar mesmo assim?')) return;
+      }
+    }
+
+    const formatoRadio = document.querySelector('input[name="formatoExportacao"]:checked')?.value;
+    const formato = formatoForcado || formatoRadio || 'zip';
+    const nomeArquivo = (nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'cardapio');
+
+    try {
+      if (btnPrincipal) { btnPrincipal.disabled = true; btnPrincipal.innerHTML = '⏳ Preparando arquivos...'; }
+      if (btnSecundario) { btnSecundario.disabled = true; }
+
+      // 1. Determina modo do cardápio do cliente ('static', 'xlsxHosted' ou 'csv')
+      let clientModo = 'static';
+      if (modoAtual === 'xlsxNetlify' && xlsxNetlifyFile) {
+        clientModo = 'xlsxHosted';
+      } else if (modoAtual === 'csv' && !cardapioData.length) {
+        clientModo = 'csv';
+      } else {
+        clientModo = 'static';
+      }
+
+      // ── CASO A: GERAR PACOTE ZIP ──
+      if (formato === 'zip') {
+        if (!window.JSZip) {
+          throw new Error('A biblioteca JSZip não pôde ser carregada. Verifique se vendor/jszip.min.js existe.');
+        }
+
+        if (btnPrincipal) btnPrincipal.innerHTML = '📦 Compactando ZIP...';
+
+        const temFotosLocais = (catalogImageFiles && catalogImageFiles.length > 0);
+        let itemsParaPacote = cardapioData;
+        if (temFotosLocais) {
+          itemsParaPacote = cardapioData.map(function (prod) {
+            return Object.assign({}, prod, { imagem: imagePathForProduct(prod) });
+          });
+        }
+
+        const html = buildClientHTML(empresa, itemsParaPacote, adicionaisData, clientModo);
+        const zip = new JSZip();
+
+        // 1. Arquivo principal
+        zip.file('index.html', html);
+
+        // 2. Pasta imagens/
+        let totalFotosZip = 0;
+        if (temFotosLocais) {
+          const imgFolder = zip.folder('imagens');
+          const adicionadas = new Set();
+          for (const file of catalogImageFiles) {
+            const clean = file.name.replace(/.*[\\/]/, '');
+            if (!adicionadas.has(clean)) {
+              adicionadas.add(clean);
+              imgFolder.file(clean, await file.arrayBuffer());
+              totalFotosZip++;
+            }
+          }
+        }
+
+        // 3. Planilha acompanhante (se houver)
+        if (modoAtual === 'xlsxNetlify' && xlsxNetlifyFile) {
+          zip.file('cardapio.xlsx', await xlsxNetlifyFile.arrayBuffer());
+        } else if (offlineProductsFile) {
+          zip.file(offlineProductsFile.name, await offlineProductsFile.arrayBuffer());
+        }
+        if (offlineImagesCsvFile) {
+          zip.file(offlineImagesCsvFile.name, await offlineImagesCsvFile.arrayBuffer());
+        }
+
+        // 4. Instruções de publicação
+        const readme =
+`=============================================================
+  CARDÁPIO DIGITAL — ${empresa.nome || 'Cardápio'}
+=============================================================
+
+📦 CONTEÚDO DESTE PACOTE:
+- index.html (Cardápio digital publicado)
+${temFotosLocais ? `- pasta imagens/ (${totalFotosZip} fotos de produtos)\n` : ''}${xlsxNetlifyFile ? '- cardapio.xlsx (Planilha de produtos)\n' : ''}
+🚀 COMO PUBLICAR NO NETLIFY (GRÁTIS):
+1. Acesse: https://app.netlify.com/drop
+2. Arraste este arquivo ZIP diretamente para a área de drop do Netlify.
+3. Em segundos o Netlify disponibilizará o link online do seu cardápio!
+
+💻 COMO TESTAR NO SEU COMPUTADOR:
+1. Extraia o arquivo ZIP para uma pasta.
+2. Dê dois cliques em "index.html" para abrir no navegador.
+
+=============================================================`;
+        zip.file('LEIA-ME_NETLIFY.txt', readme);
+
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          compressionOptions: { level: 6 }
+        });
+
+        downloadFile(blob, nomeArquivo + '.zip', 'application/zip');
+
+        alert('✅ Pacote ZIP "' + nomeArquivo + '.zip" gerado com sucesso!\n\nEle contém:\n- index.html (o cardápio)' +
+          (temFotosLocais ? '\n- pasta imagens/ com ' + totalFotosZip + ' foto(s)' : '') +
+          (xlsxNetlifyFile ? '\n- cardapio.xlsx' : '') +
+          '\n- LEIA-ME_NETLIFY.txt\n\nArraste o arquivo .zip para https://app.netlify.com/drop ou extraia para usar localmente!');
+      } else {
+        // ── CASO B: GERAR ARQUIVO HTML ÚNICO ──
+        if (btnPrincipal) btnPrincipal.innerHTML = '📄 Gerando HTML...';
+        let itemsHtml = cardapioData;
+        if (catalogImageFiles && catalogImageFiles.length > 0) {
+          itemsHtml = await embedOfflineImages(cardapioData);
+        }
+        const html = buildClientHTML(empresa, itemsHtml, adicionaisData, clientModo);
+        downloadFile(html, nomeArquivo + '.html', 'text/html;charset=utf-8');
+        alert('✅ Cardápio HTML "' + nomeArquivo + '.html" gerado com sucesso!');
+      }
+    } catch (err) {
+      console.error('Erro ao gerar cardápio:', err);
+      alert('❌ Erro ao gerar cardápio:\n\n' + err.message);
+    } finally {
+      if (btnPrincipal) { btnPrincipal.disabled = false; btnPrincipal.innerHTML = txtOriginal || '🚀 Gerar Pacote ZIP para o Cliente (.zip)'; }
+      if (btnSecundario) { btnSecundario.disabled = false; btnSecundario.innerHTML = txtSecOriginal || '📄 Baixar Apenas HTML'; }
+    }
+  }
+
+  async function embedOfflineImages(items) {
+    return Promise.all(items.map(async function (item) {
+      if (!item.imagemFile) return item;
+      return Object.assign({}, item, { imagem: await fileToDataUrl(item.imagemFile) });
+    }));
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function downloadFile(content, filename, mime) {
+    const blob = (content instanceof Blob) ? content : new Blob([content], { type: mime || 'application/octet-stream' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => {
+      URL.revokeObjectURL(url);
+    }, 60000);
+  }
+
+  /* ════════════════════════════════════════════════════════
+     TEMPLATE DO HTML DO CLIENTE
+  ════════════════════════════════════════════════════════ */
+  function buildClientHTML(empresa, items, adicionais, modo) {
+    // modo: 'csv' | 'xlsxHosted' | 'static'
+    // '<' escapado para que nomes/textos nunca fechem a tag <script> do arquivo gerado
+    const E = JSON.stringify(empresa).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    const C = JSON.stringify(items).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+    const A = JSON.stringify(adicionais).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
+
+    const CSS = getClientCSS();
+    const JS  = getClientJS();
+
+    // Para modo xlsxHosted, incluímos o SheetJS via CDN no <head>
+    const xlsxScriptTag = (modo === 'xlsxHosted')
+      ? '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></' + 'script>\n'
+      : '';
+
+    return (
+      '<!DOCTYPE html>\n' +
+      '<html lang="pt-BR">\n' +
+      '<head>\n' +
+      '<meta charset="UTF-8">\n' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">\n' +
+       '<title>' + escHTML(empresa.nome) + ' — Cardápio Digital</title>\n' +
+      xlsxScriptTag +
+       '<style>\n' + CSS + '\n' + themeCSS(empresa.cor) + '\n</style>\n' +
+       '<style>.nl-wrap,.nl-card,.nl-badge,[id^="nl-"]{display:none!important;visibility:hidden!important}</style>\n' +
+      '</head>\n' +
+      '<body>\n' +
+      getClientBody() + '\n' +
+      '<' + 'script>\n' +
+      'const EMPRESA = ' + E + ';\n' +
+      'let CARDAPIO = ' + (modo === 'static' ? C : '[]') + ';\n' +
+      'let ADICIONAIS = ' + (modo === 'static' ? A : '[]') + ';\n' +
+      'const DATA_MODE = "' + modo + '";\n' +
+       JS + '\n' +
+      '<' + '/script>\n' +
+      '</body></html>'
+    );
+  }
+
+  function escHTML(value) {
+    return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* ── CSS DO CLIENTE ── */
+  function getClientCSS() {
+    return `
+:root {
+  --bg-body: #101316;
+  --bg-card: #1b2024;
+  --bg-input: #20272c;
+  --bg-nav: #171c20;
+  --bg-modal: #1b2024;
+  --bg-resumo: #20272c;
+  --text-main: #f4f7f7;
+  --text-muted: #aeb8bb;
+  --text-sub: #7e8b90;
+  --border-color: #303a40;
+  --border-dark: #455159;
+  --border-focus: #c62828;
+  --shadow-color: rgba(0,0,0,0.08);
+  --shadow-hover: rgba(0,0,0,0.15);
+  --header-bg: linear-gradient(135deg,var(--accent),#161b1f);
+  --accent: #c62828;
+  --accent-hover: #b71c1c;
+  --accent-light: rgba(198,40,40,.18);
+  --cart-bg: #171c20;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg-body);color:var(--text-main);padding-bottom:90px;transition:background-color 0.3s, color 0.3s}
+
+/* HEADER */
+.site-header{background:var(--header-bg);color:#fff;padding:0;position:relative}
+.header-top{display:flex;align-items:center;gap:14px;padding:18px 16px 12px}
+.header-logo{width:64px;height:64px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.3);flex-shrink:0}
+.header-logo-placeholder{width:64px;height:64px;border-radius:12px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0}
+.header-info{flex:1}
+.header-info h1{font-size:1.5rem;font-weight:800;line-height:1.1}
+.header-info .slogan{font-size:0.82rem;opacity:0.85;margin-top:2px}
+.theme-toggle{display:none}
+.theme-toggle:hover{background:rgba(0,0,0,0.4)}
+.header-meta{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 14px;border-top:1px solid rgba(255,255,255,0.15)}
+.meta-item{font-size:0.78rem;opacity:0.9;display:flex;align-items:center;gap:4px}
+.meta-item a{color:#fff;text-decoration:none}
+.header-horario{background:rgba(0,0,0,0.2);padding:6px 16px;font-size:0.78rem;text-align:center;opacity:0.9}
+
+/* CATEGORY TABS */
+.cat-nav{position:sticky;top:0;z-index:100;background:var(--bg-nav);box-shadow:0 2px 8px var(--shadow-color);overflow-x:auto;white-space:nowrap;padding:0;transition:background-color 0.3s}
+.cat-nav::-webkit-scrollbar{height:3px}
+.cat-nav::-webkit-scrollbar-thumb{background:var(--accent)}
+.cat-tab{display:inline-block;padding:12px 16px;font-size:0.82rem;font-weight:700;color:var(--text-muted);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;transition:all 0.2s;white-space:nowrap}
+.cat-tab:hover{color:var(--accent)}
+.cat-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* SEARCH BAR */
+.search-bar{background:var(--bg-nav);padding:10px 16px;border-bottom:1px solid var(--border-color);transition:background-color 0.3s}
+.search-input{width:100%;padding:9px 14px 9px 38px;border:1.5px solid var(--border-dark);border-radius:25px;font-size:0.9rem;background:var(--bg-input) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") no-repeat 12px center;color:var(--text-main);outline:none;transition:all 0.2s}
+.search-input:focus{border-color:var(--border-focus)}
+
+/* CONTAINER */
+.container{max-width:860px;margin:0 auto;padding:0 12px}
+
+/* CATEGORY SECTIONS */
+.cat-section{padding:22px 0 8px}
+.cat-header{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--accent)}
+.cat-header .icon{font-size:1.5rem}
+.cat-header h2{font-size:1.2rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px}
+.cat-badge{background:var(--accent);color:#fff;font-size:0.7rem;font-weight:800;padding:2px 8px;border-radius:10px;margin-left:auto}
+
+/* GRID — mobile: 1 col / desktop: 2 col */
+.items-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.items-grid{grid-template-columns:1fr 1fr;gap:14px}}
+@media(min-width:1024px){.items-grid{grid-template-columns:1fr 1fr;gap:16px;max-width:100%}}
+
+/* ITEM CARD — horizontal list, mobile-first */
+.item-card{background:var(--bg-card);border-radius:14px;overflow:hidden;box-shadow:0 2px 10px var(--shadow-color);display:flex;flex-direction:row;transition:all 0.3s;border:1px solid var(--border-color);padding:12px;gap:12px;align-items:center}
+.item-card:hover{box-shadow:0 6px 22px var(--shadow-hover);transform:translateY(-2px);border-color:var(--accent-light)}
+
+/* IMAGEM — fixa e padronizada em todos os tamanhos */
+.item-img{width:88px;height:88px;flex-shrink:0;border-radius:10px;overflow:hidden;position:relative;background:var(--bg-body)}
+@media(min-width:480px){.item-img{width:100px;height:100px}}
+@media(min-width:768px){.item-img{width:110px;height:110px}}
+ .item-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 0.4s ease;cursor:zoom-in}
+.item-card:hover .item-img img{transform:scale(1.08)}
+.img-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+ .img-placeholder span{font-size:2.2rem;opacity:0.85}
+ .image-lightbox{position:fixed;inset:0;z-index:4000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(0,0,0,.86);backdrop-filter:blur(7px)}
+ .image-lightbox.open{display:flex}
+ .image-lightbox img{max-width:min(92vw,760px);max-height:86vh;border-radius:16px;object-fit:contain;box-shadow:0 20px 70px rgba(0,0,0,.6)}
+ .image-lightbox-close{position:absolute;top:18px;right:20px;width:42px;height:42px;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:#20272c;color:#fff;font-size:1.4rem;cursor:pointer}
+ .promo-carousel{position:relative;margin:18px auto 4px;max-width:860px;overflow:hidden;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card);box-shadow:0 8px 24px var(--shadow-color)}
+ .promo-track{display:flex;transition:transform .45s ease}
+ .promo-slide{min-width:100%;display:flex;align-items:center;gap:18px;padding:14px 18px;cursor:pointer}
+ .promo-slide img{width:88px;height:70px;border-radius:11px;object-fit:cover;background:var(--bg-body)}
+ .promo-slide-info{min-width:0;flex:1}.promo-slide-info b{display:block;color:var(--accent);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}.promo-slide-info strong{display:block;margin:3px 0;font-size:1.05rem}.promo-slide-info span{color:var(--text-muted);font-size:.78rem}
+ .promo-arrow{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;background:var(--accent);color:#fff;cursor:pointer;z-index:2}.promo-arrow.prev{left:8px}.promo-arrow.next{right:8px}.promo-dots{text-align:center;padding:0 0 9px}.promo-dot{display:inline-block;width:6px;height:6px;margin:0 3px;border-radius:50%;background:var(--border-dark)}.promo-dot.active{background:var(--accent);width:18px;border-radius:5px}
+@media(min-width:480px){.img-placeholder span{font-size:2.8rem}}
+
+/* CORPO DO CARD */
+.item-body{flex:1;display:flex;flex-direction:column;min-width:0;gap:2px}
+.item-sub{font-size:0.62rem;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px}
+.item-nome{font-size:0.88rem;font-weight:800;color:var(--text-main);line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(min-width:480px){.item-nome{font-size:0.95rem}}
+.item-desc{font-size:0.7rem;color:var(--text-muted);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:1px}
+@media(min-width:480px){.item-desc{font-size:0.73rem}}
+
+/* RODAPÉ DO CARD — preço + botões */
+.item-footer{display:flex;flex-direction:column;align-items:flex-start;margin-top:6px;gap:6px}
+@media(min-width:480px){.item-footer{flex-direction:row;justify-content:space-between;align-items:center}}
+ .item-preco{font-size:0.95rem;font-weight:800;color:var(--accent);white-space:nowrap}
+@media(min-width:480px){.item-preco{font-size:1.05rem}}
+
+/* AÇÕES (Extras + qty) */
+.item-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+/* QTY CONTROLS */
+.qty-ctrl{display:flex;align-items:center;border-radius:8px;overflow:hidden;border:2px solid var(--accent);height:30px}
+@media(min-width:480px){.qty-ctrl{height:32px}}
+.qty-btn{background:var(--bg-card);color:var(--accent);border:none;width:28px;height:100%;font-size:1.1rem;cursor:pointer;font-weight:700;transition:background 0.15s;display:flex;align-items:center;justify-content:center}
+@media(min-width:480px){.qty-btn{width:34px;font-size:1.2rem}}
+.qty-btn:hover{background:var(--accent-light)}
+.qty-btn.add{background:var(--accent);color:#fff}
+.qty-btn.add:hover{background:var(--accent-hover)}
+.qty-num{min-width:24px;text-align:center;font-size:0.85rem;font-weight:800;color:var(--text-main);background:var(--bg-card);line-height:26px}
+@media(min-width:480px){.qty-num{min-width:30px;font-size:0.9rem;line-height:28px}}
+.qty-ctrl.active .qty-num{color:var(--accent)}
+
+/* CART BAR */
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:var(--cart-bg);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;z-index:500;box-shadow:0 -4px 20px rgba(0,0,0,0.3);transition:transform 0.3s}
+.cart-bar.pulse{animation:pulseCart 0.4s ease}
+@keyframes pulseCart { 0% { transform:scale(1) } 50% { transform:scale(1.03) } 100% { transform:scale(1) } }
+.cart-bar-left{display:flex;flex-direction:column}
+.cart-count{font-size:0.78rem;color:#aaa}
+.cart-total{font-size:1.2rem;font-weight:800;color:#81c784}
+.btn-checkout{background:#25d366;color:#fff;border:none;padding:11px 22px;border-radius:25px;font-weight:800;font-size:0.95rem;cursor:pointer;transition:all 0.2s;white-space:nowrap;box-shadow:0 4px 10px rgba(37,211,102,0.3)}
+.btn-checkout:hover{background:#1ebd56;transform:scale(1.04);box-shadow:0 6px 14px rgba(37,211,102,0.4)}
+.cart-bar.empty .btn-checkout{background:#555;cursor:default;transform:none;box-shadow:none}
+
+/* BACK TO TOP */
+.btn-top{position:fixed;bottom:80px;right:16px;width:44px;height:44px;background:var(--accent);color:#fff;border:none;border-radius:50%;font-size:1.2rem;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px var(--shadow-hover);opacity:0;pointer-events:none;transform:translateY(20px);transition:all 0.3s;z-index:400}
+.btn-top.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+.btn-top:hover{background:var(--accent-hover);transform:translateY(-3px)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:1000;padding:12px;overflow-y:auto;backdrop-filter:blur(3px)}
+.modal-overlay.open{display:flex;align-items:flex-start;justify-content:center;animation:fadeIn 0.25s}
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+.modal{background:var(--bg-modal);width:100%;max-width:540px;border-radius:16px;overflow:hidden;margin:auto;box-shadow:0 8px 40px rgba(0,0,0,0.5);transform:translateY(20px);transition:transform 0.3s}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-head{background:var(--header-bg);color:#fff;padding:18px 20px;display:flex;justify-content:space-between;align-items:center}
+.modal-head h2{font-size:1.15rem;font-weight:800}
+.modal-close{background:none;border:none;color:#fff;font-size:1.6rem;cursor:pointer;line-height:1;opacity:0.8}
+.modal-close:hover{opacity:1}
+.modal-body{padding:20px}
+
+/* STEPS */
+.steps{display:flex;margin-bottom:20px;border-bottom:2px solid var(--border-color);padding-bottom:0}
+.step-btn{flex:1;padding:10px 4px;font-size:0.78rem;font-weight:700;color:var(--text-sub);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.2s}
+.step-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+.step-panel{display:none}
+.step-panel.active{display:block;animation:fadeSlide 0.3s}
+@keyframes fadeSlide { from { opacity:0; transform:translateX(10px) } to { opacity:1; transform:translateX(0) } }
+
+/* RESUMO */
+.resumo-list{background:var(--bg-resumo);border-radius:10px;padding:12px;margin-bottom:16px;border:1px solid var(--border-color)}
+.resumo-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-color);font-size:0.9rem;gap:8px}
+.resumo-item:last-child{border-bottom:none}
+.resumo-nome{flex:1;color:var(--text-main)}
+.resumo-ctrl{display:flex;align-items:center;gap:6px}
+.resumo-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--accent);background:var(--bg-card);color:var(--accent);font-weight:800;cursor:pointer;font-size:0.95rem;display:flex;align-items:center;justify-content:center}
+.resumo-btn:hover{background:var(--accent);color:#fff}
+.resumo-qtd{min-width:20px;text-align:center;font-weight:700;font-size:0.9rem;color:var(--text-main)}
+.resumo-sub{font-weight:700;color:#2e7d32;white-space:nowrap}
+body.dark-mode .resumo-sub{color:#4caf50}
+.resumo-total{display:flex;justify-content:space-between;font-weight:800;font-size:1.05rem;padding:10px 0 0;color:var(--accent)}
+
+/* FORM */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:0.77rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--border-dark);border-radius:8px;padding:10px 12px;font-size:0.9rem;color:var(--text-main);transition:border-color 0.2s;background:var(--bg-input)}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--border-focus)}
+.field-row{display:flex;gap:10px}
+.field-row .field{flex:1}
+
+/* PAGAMENTO */
+.pag-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pag-option{border:2px solid var(--border-dark);border-radius:10px;padding:12px 10px;cursor:pointer;text-align:center;transition:all 0.2s;background:var(--bg-input)}
+.pag-option:hover{border-color:var(--border-focus);background:var(--accent-light)}
+.pag-option.selected{border-color:var(--border-focus);background:var(--accent-light)}
+.pag-option .pag-icon{font-size:1.6rem;margin-bottom:4px}
+.pag-option .pag-label{font-size:0.78rem;font-weight:700;color:var(--text-main)}
+.pag-option.selected .pag-label{color:var(--accent)}
+
+/* PIX BOX */
+.pix-box{background:rgba(76,175,80,0.1);border:1.5px solid #4caf50;border-radius:10px;padding:14px;margin-top:10px;text-align:center}
+.pix-box .pix-chave-label{font-size:0.75rem;color:#388e3c;font-weight:700;text-transform:uppercase;margin-bottom:4px}
+body.dark-mode .pix-box .pix-chave-label{color:#81c784}
+.pix-box .pix-chave{font-size:1.05rem;font-weight:800;color:#1b5e20;margin-bottom:6px;word-break:break-all}
+body.dark-mode .pix-box .pix-chave{color:#c8e6c9}
+.pix-box .pix-nome{font-size:0.82rem;color:#388e3c;margin-bottom:8px}
+body.dark-mode .pix-box .pix-nome{color:#81c784}
+.pix-aviso{font-size:0.8rem;color:#e65100;background:rgba(255,152,0,0.15);border-radius:6px;padding:8px;margin-top:8px;font-weight:600}
+body.dark-mode .pix-aviso{color:#ffb74d}
+
+/* TROCO */
+.troco-box{background:rgba(255,213,79,0.15);border:1.5px solid #ffd54f;border-radius:8px;padding:12px;margin-top:10px}
+
+/* APTO TOGGLE */
+.toggle-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.toggle-label{font-size:0.85rem;color:var(--text-muted);font-weight:600}
+.toggle{position:relative;display:inline-block;width:42px;height:24px}
+.toggle input{opacity:0;width:0;height:0}
+.slider{position:absolute;inset:0;background:var(--border-dark);border-radius:24px;cursor:pointer;transition:0.3s}
+.slider:before{content:'';position:absolute;width:18px;height:18px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:0.3s;box-shadow:0 2px 4px rgba(0,0,0,0.2)}
+input:checked + .slider{background:var(--accent)}
+input:checked + .slider:before{transform:translateX(18px)}
+.apto-fields{display:none}
+.apto-fields.show{display:block;animation:fadeSlide 0.3s}
+
+/* SEND BUTTON */
+.btn-send{width:100%;padding:15px;background:linear-gradient(135deg,#25d366,#1ebd56);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:800;cursor:pointer;letter-spacing:0.3px;transition:all 0.2s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(37,211,102,0.3)}
+.btn-send:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(37,211,102,0.4)}
+.btn-send:active{transform:translateY(0)}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:50px 20px;color:var(--text-sub)}
+.empty-state .icon{font-size:4rem;margin-bottom:12px}
+.empty-state p{font-size:0.9rem}
+
+/* HIDDEN */
+[data-hidden]{display:none!important}
+
+/* ADICIONAIS MODAL */
+.modal-adic{position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:3000;display:none;align-items:flex-end;justify-content:center}
+.modal-adic.show{display:flex;animation:fadeBg 0.3s}
+.modal-adic-content{background:var(--bg-modal);width:100%;max-width:500px;border-radius:20px 20px 0 0;padding:20px;max-height:85vh;overflow-y:auto;position:relative;animation:slideUp 0.3s}
+.adic-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;border-bottom:1px solid var(--border-color);padding-bottom:10px}
+.adic-title{font-size:1.1rem;font-weight:800;color:var(--text-main)}
+.adic-close{background:none;border:none;font-size:1.5rem;color:var(--text-muted);cursor:pointer}
+.adic-item{display:flex;align-items:center;justify-content:space-between;padding:12px 6px;border-bottom:1px solid var(--border-color);cursor:pointer;user-select:none;transition:background 0.15s;border-radius:8px}
+.adic-item:hover{background:rgba(255,255,255,0.03)}
+.adic-item:last-child{border-bottom:none}
+.adic-item-info{display:flex;align-items:center;gap:10px}
+.adic-item-img{width:40px;height:40px;border-radius:8px;object-fit:cover;background:var(--border-color)}
+.adic-item-name{font-size:0.9rem;font-weight:600;color:var(--text-main)}
+.adic-item-price{font-size:0.85rem;color:var(--accent);font-weight:700}
+.adic-checkbox{width:20px;height:20px;accent-color:var(--accent);cursor:pointer}
+.adic-footer{margin-top:20px}
+.adic-btn-add{width:100%;padding:14px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:1rem;font-weight:800;cursor:pointer}
+.adic-btn-add:active{background:var(--accent-hover)}
+.btn-escolher-adic{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:6px 14px;font-size:0.8rem;font-weight:700;cursor:pointer;transition:background 0.2s}
+.btn-escolher-adic:hover{background:var(--accent-hover)}
+
+/* ENTREGA / FRETE */
+.modo-entrega{display:flex;gap:8px;margin-bottom:14px}
+.modo-btn{flex:1;padding:11px 8px;border:2px solid var(--border-dark);background:var(--bg-input);color:var(--text-main);border-radius:10px;font-weight:700;font-size:0.85rem;cursor:pointer;transition:all 0.2s}
+.modo-btn.active{border-color:var(--accent);background:var(--accent-light);color:var(--accent)}
+.retirada-info{background:var(--accent-light);border:1.5px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:0.85rem;margin-bottom:14px;color:var(--text-main);line-height:1.5}
+.retirada-info span{color:var(--text-muted);font-size:0.78rem}
+.cep-status{font-size:0.72rem;margin-top:4px;color:var(--text-muted);min-height:14px}
+.frete-box{margin:2px 0 14px;border-radius:12px;padding:12px 14px;background:var(--bg-resumo);border:1.5px dashed var(--border-dark);font-size:0.85rem;color:var(--text-main)}
+.frete-row{display:flex;justify-content:space-between;padding:3px 0}
+.frete-row b{color:var(--accent)}
+.frete-ok{border-left:4px solid #2e7d32;padding-left:10px}
+.frete-note{font-size:0.72rem;color:var(--text-sub);margin-top:4px}
+.frete-bad{color:#e53935;font-weight:700}
+.frete-hint{color:var(--text-muted);font-size:0.8rem;line-height:1.5}
+.frete-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.frete-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-size:0.78rem;font-weight:700;cursor:pointer}
+.frete-btn.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border-dark);border-top-color:var(--accent);border-radius:50%;animation:spinR 0.7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spinR{to{transform:rotate(360deg)}}
+`;
+  }
+
+  /* ── HTML BODY DO CLIENTE ── */
+  function getClientBody() {
+    return `
+<!-- HEADER -->
+<header class="site-header" id="siteHeader">
+  <div class="header-top">
+    <div id="headerLogoArea"></div>
+    <div class="header-info">
+      <h1 id="headerNome"></h1>
+      <div class="slogan" id="headerSlogan"></div>
+    </div>
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Alternar Modo Escuro">🌙</button>
+  </div>
+  <div class="header-meta" id="headerMeta"></div>
+  <div class="header-horario" id="headerHorario" style="display:none"></div>
+</header>
+
+<!-- CATEGORIA TABS -->
+<nav class="cat-nav" id="catNav"></nav>
+
+<!-- BUSCA -->
+<div class="search-bar">
+  <input type="text" class="search-input" id="searchInput" placeholder="Buscar no cardápio..." oninput="filtrarItens(this.value)">
+</div>
+
+<div id="promoCarousel" class="promo-carousel" hidden></div>
+
+<!-- CARDÁPIO -->
+<div class="container">
+  <div id="menuContent"></div>
+</div>
+
+<div class="image-lightbox" id="imageLightbox" onclick="fecharImagem(event)">
+  <button class="image-lightbox-close" onclick="fecharImagem(event)">×</button>
+  <img id="lightboxImage" alt="Imagem ampliada">
+</div>
+
+<!-- VOLTAR AO TOPO -->
+<button class="btn-top" id="btnTop" onclick="window.scrollTo({top:0, behavior:'smooth'})" title="Voltar ao topo">↑</button>
+
+<!-- CART BAR -->
+<div class="cart-bar empty" id="cartBar">
+  <div class="cart-bar-left">
+    <span class="cart-count" id="cartCount">Carrinho vazio</span>
+    <span class="cart-total" id="cartTotal">R$ 0,00</span>
+  </div>
+  <button class="btn-checkout" id="btnCheckout" onclick="abrirModal()">Finalizar Pedido 🛒</button>
+</div>
+
+<!-- MODAL CHECKOUT -->
+<div class="modal-overlay" id="modalOverlay" onclick="fecharModalFora(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Finalizar Pedido</h2>
+      <button class="modal-close" onclick="fecharModal()">&#x2715;</button>
+    </div>
+    <div class="modal-body">
+
+      <!-- STEPS -->
+      <div class="steps">
+        <button class="step-btn active" id="tab1" onclick="mudarStep(1)">🛒 Carrinho</button>
+        <button class="step-btn" id="tab2" onclick="mudarStep(2)">📍 Entrega</button>
+        <button class="step-btn" id="tab3" onclick="mudarStep(3)">💳 Pagamento</button>
+      </div>
+
+      <!-- STEP 1: CARRINHO -->
+      <div class="step-panel active" id="panel1">
+        <div class="resumo-list" id="resumoList"></div>
+        <div class="resumo-total"><span>Total:</span><span id="resumoTotal">R$ 0,00</span></div>
+        <button class="btn-send" style="background:var(--header-bg);margin-top:14px" onclick="mudarStep(2)">
+          Continuar → Dados de Entrega
+        </button>
+      </div>
+
+      <!-- STEP 2: ENTREGA -->
+      <div class="step-panel" id="panel2">
+        <div class="field">
+          <label>Nome Completo *</label>
+          <input type="text" id="fNome" placeholder="Seu nome completo">
+        </div>
+        <div class="field">
+          <label>Telefone / WhatsApp *</label>
+          <input type="tel" id="fTelefone" placeholder="(00) 00000-0000">
+        </div>
+        <div class="modo-entrega" id="modoEntrega">
+          <button type="button" class="modo-btn active" id="modoBtnEntrega" onclick="setModoEntrega('entrega')">🛵 Entrega</button>
+          <button type="button" class="modo-btn" id="modoBtnRetirada" onclick="setModoEntrega('retirada')">🏪 Retirar no local</button>
+        </div>
+        <div class="retirada-info" id="retiradaInfo" style="display:none"></div>
+
+        <div id="enderecoBox">
+        <div class="field-row">
+          <div class="field" style="flex:1.4">
+            <label>CEP *</label>
+            <input type="text" id="fCep" placeholder="00000-000" maxlength="9" inputmode="numeric" autocomplete="postal-code" oninput="onCepInput(this)">
+            <div class="cep-status" id="cepStatus"></div>
+          </div>
+          <div class="field" style="flex:1">
+            <label>Número *</label>
+            <input type="text" id="fNumero" placeholder="123" oninput="agendarCalculo()">
+          </div>
+        </div>
+        <div class="field">
+          <label>Rua / Avenida *</label>
+          <input type="text" id="fRua" placeholder="Nome da rua ou avenida" oninput="agendarCalculo()">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Bairro *</label>
+            <input type="text" id="fBairro" placeholder="Nome do bairro" oninput="agendarCalculo()">
+          </div>
+          <div class="field">
+            <label>Cidade</label>
+            <input type="text" id="fCidade" placeholder="Cidade" oninput="agendarCalculo()">
+          </div>
+        </div>
+        <div class="frete-box" id="freteBox"></div>
+
+        <!-- APARTAMENTO TOGGLE -->
+        <div class="toggle-row">
+          <label class="toggle">
+            <input type="checkbox" id="aptoToggle" onchange="toggleApto(this.checked)">
+            <span class="slider"></span>
+          </label>
+          <span class="toggle-label">É apartamento / condomínio?</span>
+        </div>
+        <div class="apto-fields" id="aptoFields">
+          <div class="field-row">
+            <div class="field">
+              <label>Bloco</label>
+              <input type="text" id="fBloco" placeholder="Ex: Bloco A">
+            </div>
+            <div class="field">
+              <label>Andar</label>
+              <input type="text" id="fAndar" placeholder="Ex: 3º andar">
+            </div>
+            <div class="field">
+              <label>Número do Apto</label>
+              <input type="text" id="fApto" placeholder="Ex: 302">
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Ponto de Referência</label>
+          <input type="text" id="fRef" placeholder="Ex: Próximo ao mercado X">
+        </div>
+        </div><!-- /enderecoBox -->
+        <div class="field">
+          <label>Observações do Pedido</label>
+          <textarea id="fObs" rows="2" placeholder="Sem cebola, ponto da carne, etc." style="resize:none;font-family:inherit;border:1.5px solid var(--border-dark);border-radius:8px;padding:10px 12px;font-size:0.9rem;width:100%;background:var(--bg-input);color:var(--text-main);"></textarea>
+        </div>
+        <div class="field-row" style="margin-top:4px">
+          <button class="btn-send" style="background:var(--header-bg)" onclick="mudarStep(3)">
+            Continuar → Forma de Pagamento
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 3: PAGAMENTO -->
+      <div class="step-panel" id="panel3">
+        <div class="field">
+          <label>Forma de Pagamento *</label>
+          <div class="pag-options">
+            <div class="pag-option" id="pag-dinheiro" onclick="selecionarPag('dinheiro')">
+              <div class="pag-icon">💵</div>
+              <div class="pag-label">Dinheiro</div>
+            </div>
+            <div class="pag-option" id="pag-credito" onclick="selecionarPag('credito')">
+              <div class="pag-icon">💳</div>
+              <div class="pag-label">Cartão Crédito</div>
+            </div>
+            <div class="pag-option" id="pag-debito" onclick="selecionarPag('debito')">
+              <div class="pag-icon">💳</div>
+              <div class="pag-label">Cartão Débito</div>
+            </div>
+            <div class="pag-option" id="pag-pix" onclick="selecionarPag('pix')">
+              <div class="pag-icon">📱</div>
+              <div class="pag-label">PIX</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TROCO (só dinheiro) -->
+        <div class="troco-box" id="trocoBox" style="display:none">
+          <div class="field" style="margin:0">
+            <label>Troco para quanto? (R$)</label>
+            <input type="text" id="fTroco" placeholder='Ex: 50,00 ou "Não preciso de troco"'>
+          </div>
+        </div>
+
+        <!-- PIX INFO -->
+        <div class="pix-box" id="pixBox" style="display:none">
+          <div class="pix-chave-label">Chave PIX</div>
+          <div class="pix-chave" id="pixChave"></div>
+          <div class="pix-nome" id="pixNome"></div>
+          <div class="pix-aviso">⚠️ Após realizar o pagamento, envie o comprovante pelo WhatsApp para confirmar o pedido.</div>
+        </div>
+
+        <!-- RESUMO FINAL -->
+        <div style="background:var(--bg-resumo);border-radius:10px;padding:12px 14px;margin:16px 0;font-size:0.85rem;border:1px solid var(--border-color)">
+          <div style="font-weight:800;color:var(--text-main);margin-bottom:8px">Resumo Final</div>
+          <div id="finalResumo"></div>
+          <div style="display:flex;justify-content:space-between;font-weight:800;font-size:1rem;color:var(--accent);margin-top:8px;padding-top:8px;border-top:1px solid var(--border-color)">
+            <span>Total:</span><span id="finalTotal">R$ 0,00</span>
+          </div>
+        </div>
+
+        <button class="btn-send" onclick="enviarPedido()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.123.556 4.116 1.527 5.843L0 24l6.335-1.652A11.954 11.954 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.885 0-3.65-.52-5.165-1.426l-.371-.221-3.76.982.998-3.648-.243-.385A9.935 9.935 0 0 1 2 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+          Enviar Pedido pelo WhatsApp
+        </button>
+      </div>
+
+    </div><!-- /modal-body -->
+  </div><!-- /modal -->
+</div><!-- /modal-overlay -->
+
+<!-- MODAL DE ADICIONAIS -->
+<div class="modal-adic" id="modalAdic">
+  <div class="modal-adic-content">
+    <div class="adic-header">
+      <div class="adic-title" id="adicTitle">Escolha os Adicionais</div>
+      <button class="adic-close" onclick="fecharModalAdic()">×</button>
+    </div>
+    <div id="adicList"></div>
+    <div class="adic-footer">
+      <button class="adic-btn-add" onclick="confirmarAdicionais()">Confirmar e Adicionar</button>
+    </div>
+  </div>
+</div>
+`;
+  }
+
+  /* ── JS DO CLIENTE ── */
+  function getClientJS() {
+    return `
+${[fetchJSON, viaCEP, nominatim, geocodeBR, haversine, rotaKm, calcFrete].map(function (f) { return f.toString(); }).join('\n')}
+
+// ── CATEGORIA ICONS & CORES ──
+const CAT_ICONS = {
+  'Hot Dog':'🌭','Hambúrguer':'🍔','X-Tudo':'🍔','Frango':'🍗',
+  'Calabresa':'🌶️','Adicionais':'➕','Batatas':'🍟','Combos':'🎁',
+  'Bebidas':'🥤','PORÇOES':'🍽️','Porções':'🍽️','Outros':'🍽️'
+};
+const CAT_COLORS = {
+  'Hot Dog':'#e65100','Hambúrguer':'#4e342e','X-Tudo':'#4e342e',
+  'Frango':'#f57f17','Calabresa':'#b71c1c','Adicionais':'#546e7a',
+  'Batatas':'#f9a825','Combos':'#6a1b9a','Bebidas':'#1565c0',
+  'PORÇOES':'#2e7d32','Porções':'#2e7d32','Outros':'#555'
+};
+
+// ── CARRINHO ──
+let carrinho = {};  // { id: { item, qtd } }
+let pagamento = '';
+let numeroPedidoAtual = '';
+
+function gerarNumeroPedido() {
+  const p1 = Math.floor(100 + Math.random() * 900);
+  const p2 = Math.floor(100 + Math.random() * 900);
+  const p3 = Math.floor(100 + Math.random() * 900);
+  return p1 + '-' + p2 + '-' + p3;
+}
+
+function obterOuGerarNumeroPedido() {
+  if (!numeroPedidoAtual) {
+    numeroPedidoAtual = gerarNumeroPedido();
+  }
+  return numeroPedidoAtual;
+}
+
+// ── PARSER DE CSV E MAPEAMENTO ──
+function parseCSVClient(str) {
+  const arr = []; let quote = false;
+  str = String(str || '').replace(/^\\uFEFF/, '');
+  const primeiraLinha = str.split(/\\r\\n|\\n|\\r/, 1)[0] || '';
+  const separador = (primeiraLinha.split(';').length > primeiraLinha.split(',').length) ? ';' : ',';
+  for (let row = 0, col = 0, c = 0; c < str.length; c++) {
+    let cc = str[c], nc = str[c+1];
+    arr[row] = arr[row] || []; arr[row][col] = arr[row][col] || '';
+    if (cc == '"' && quote && nc == '"') { arr[row][col] += cc; ++c; continue; }
+    if (cc == '"') { quote = !quote; continue; }
+    if ((cc == separador || (separador === ';' && cc === '\\t')) && !quote) { ++col; continue; }
+    if (cc == '\\r' && nc == '\\n' && !quote) { ++row; col = 0; ++c; continue; }
+    if (cc == '\\n' && !quote) { ++row; col = 0; continue; }
+    if (cc == '\\r' && !quote) { ++row; col = 0; continue; }
+    arr[row][col] += cc;
+  }
+  if (arr.length === 0) return [];
+  const headers = arr[0].map(h => h.replace(/^\\uFEFF/, '').trim());
+  const json = [];
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i].length === 1 && arr[i][0] === '') continue;
+    const obj = {};
+    for (let j = 0; j < headers.length; j++) { obj[headers[j]] = (arr[i][j] || '').trim(); }
+    json.push(obj);
+  }
+  return json;
+}
+
+function findValClient(row, keys) {
+  const normalizadas = keys.map(k => k.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase());
+  const k = Object.keys(row).find(key => normalizadas.includes(key.trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()));
+  return k ? row[k] : '';
+}
+
+function convertDriveURLClient(url) {
+  if (!url || url === 'NaN' || url === 'nan') return '';
+  url = url.trim();
+  if (url.includes('drive.google.com')) {
+    const m = url.match(/\\/d\\/([a-zA-Z0-9_-]+)/);
+    if (m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800';
+  }
+  return url;
+}
+
+function mapRowsToCardapio(rows) {
+  return rows.filter(r => r.Produto || r.produto || findValClient(r, ['produto','nome']))
+    .map((r, idx) => {
+      const precoVal = findValClient(r, ['preco', 'preço', 'valor']);
+      const precoStr = (precoVal || '0').toString().replace(',', '.').replace(/[^0-9.-]/g, '');
+      const img = findValClient(r, ['imagemurl', 'imagem', 'foto', 'url']);
+      const adic = findValClient(r, ['adicionais', 'adicional']);
+      return {
+        id: idx + 1,
+        categoria:    (findValClient(r, ['categoria']) || 'Outros').toString().trim(),
+        subcategoria: (findValClient(r, ['subcategoria']) || '').toString().trim(),
+        nome:         (findValClient(r, ['produto', 'nome']) || '').toString().trim(),
+        descricao:    (findValClient(r, ['descrição', 'descricao']) || '').toString().trim(),
+        preco:        parseFloat(precoStr) || 0,
+         imagem:       '',
+        temAdicionais: adic.toString().toLowerCase().trim() === 'sim'
+      };
+    });
+}
+
+function mapRowsToAdicionais(rows) {
+  return rows.filter(r => Object.keys(r).length > 0)
+    .map((r, idx) => {
+      const precoVal = findValClient(r, ['preco', 'preço', 'valor']);
+      const precoStr = (precoVal || '0').toString().replace(',', '.').replace(/[^0-9.-]/g, '');
+      const img = findValClient(r, ['imagemurl', 'imagem', 'foto', 'url']);
+      const nomePossivel = findValClient(r, ['nome', 'produto', 'adicional', 'adicionais', 'item']);
+      return {
+        id: idx + 1,
+        nome: (nomePossivel || Object.values(r)[0] || '').toString().trim(),
+        preco: parseFloat(precoStr) || 0,
+        imagem: ''
+      };
+    }).filter(a => a.nome !== '');
+}
+
+function candidatosCSV(url) {
+  const lista = [];
+  try {
+    const u = new URL(url);
+    const marca = '/spreadsheets/d/';
+    const i = u.pathname.indexOf(marca);
+    if (i !== -1) {
+      const resto = u.pathname.slice(i + marca.length).split('/');
+      const id = resto[0];
+      if (id && id !== 'e') {
+        const gid = u.searchParams.get('gid') || '0';
+        lista.push('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&gid=' + encodeURIComponent(gid));
+      }
+    }
+  } catch (_) {}
+  lista.push(url);
+  return lista;
+}
+
+async function buscarCSVTexto(url) {
+  let ultimoErro = null;
+  const tentativas = candidatosCSV(url);
+  for (let i = 0; i < tentativas.length; i++) {
+    try {
+      const r = await fetch(tentativas[i], { cache: 'no-store' });
+      if (!r.ok) { ultimoErro = new Error('HTTP ' + r.status); continue; }
+      const t = await r.text();
+      const ini = t.trim().slice(0, 15).toLowerCase();
+      if (!t.trim() || ini.indexOf('<!doctype') === 0 || ini.indexOf('<html') === 0) { ultimoErro = new Error('O link não retornou CSV público.'); continue; }
+      return t;
+    } catch (e) { ultimoErro = e; }
+  }
+  throw new Error('Não foi possível acessar a planilha. Verifique se ela está compartilhada como "Qualquer pessoa com o link" ou publicada na web como CSV.' + (ultimoErro && ultimoErro.message ? ' (' + ultimoErro.message + ')' : ''));
+}
+
+async function carregarDadosDinamicos() {
+  try {
+    if (DATA_MODE === 'xlsxHosted') {
+      // Busca o cardapio.xlsx hospedado junto no Netlify
+      const res = await fetch('./cardapio.xlsx');
+      if (!res.ok) throw new Error('Arquivo cardapio.xlsx não encontrado no servidor.');
+      const buf = await res.arrayBuffer();
+      const wb = XLSX.read(new Uint8Array(buf), { type: 'array' });
+      const wsCardapio = wb.Sheets[wb.SheetNames[0]];
+      CARDAPIO = mapRowsToCardapio(XLSX.utils.sheet_to_json(wsCardapio));
+      const nomeAba = wb.SheetNames.find(n => n.toUpperCase() === 'ADICIONAIS') || (wb.SheetNames.length > 1 ? wb.SheetNames[1] : null);
+      if (nomeAba) ADICIONAIS = mapRowsToAdicionais(XLSX.utils.sheet_to_json(wb.Sheets[nomeAba]));
+    } else {
+      // modo 'csv'
+      const text = await buscarCSVTexto(EMPRESA.csvUrl);
+      CARDAPIO = mapRowsToCardapio(parseCSVClient(text));
+      if (!CARDAPIO.length) throw new Error('CSV carregado, mas nenhum produto foi encontrado. Confira as colunas Produto, Categoria e Preço.');
+      if (EMPRESA.csvUrlAdic) {
+        try { ADICIONAIS = mapRowsToAdicionais(parseCSVClient(await buscarCSVTexto(EMPRESA.csvUrlAdic))); } catch (_) { ADICIONAIS = []; }
+      }
+    }
+  } catch (e) {
+    console.error(e);
+      document.getElementById('menuContent').innerHTML = '<div style="text-align:center;padding:50px;color:#ef5350"><span style="font-size:2.5rem">❌</span><p style="margin-top:10px;font-weight:bold">Erro ao carregar o cardápio atualizado.</p><p style="font-size:.8rem;color:var(--text-muted)">' + esc(e.message) + '</p><p style="font-size:.8rem;color:var(--text-muted)">No Google Sheets, use Arquivo → Compartilhar → Publicar na Web → CSV. Depois gere novamente o HTML.</p></div>';
+    throw e;
+  }
+}
+
+// ── INICIALIZAR ──
+window.addEventListener('DOMContentLoaded', async () => {
+  initTheme();
+  renderHeader();
+  initEntrega();
+  
+  if (typeof DATA_MODE !== 'undefined' && DATA_MODE !== 'static') {
+    document.getElementById('menuContent').innerHTML = '<div style="text-align:center;padding:50px"><span style="font-size:2.5rem">⏳</span><p style="margin-top:10px; color:var(--text-sub); font-weight:bold;">Carregando cardápio...</p></div>';
+    try {
+      await carregarDadosDinamicos();
+    } catch(e) { return; }
+  }
+  
+  renderCategoriaTabs();
+  renderMenu(CARDAPIO);
+  
+  // Mostrar botão voltar ao topo no scroll
+  window.addEventListener('scroll', () => {
+    const btn = document.getElementById('btnTop');
+    if(window.scrollY > 300) btn.classList.add('show');
+    else btn.classList.remove('show');
+  });
+});
+
+// ── TEMA ──
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark') document.body.classList.add('dark-mode');
+  updateThemeIcon();
+}
+function toggleTheme() {
+  document.body.classList.toggle('dark-mode');
+  const isDark = document.body.classList.contains('dark-mode');
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  updateThemeIcon();
+}
+function updateThemeIcon() {
+  const isDark = document.body.classList.contains('dark-mode');
+  document.getElementById('themeToggle').textContent = isDark ? '☀️' : '🌙';
+}
+
+
+function catIcon(c) { return CAT_ICONS[c] || '🍽️'; }
+function catColor(c) { return CAT_COLORS[c] || '#c62828'; }
+
+// ── HEADER ──
+  function renderHeader() {
+  document.title = EMPRESA.nome + ' — Cardápio';
+  document.getElementById('headerNome').textContent = EMPRESA.nome;
+  document.getElementById('headerSlogan').textContent = EMPRESA.slogan;
+    const logoArea = document.getElementById('headerLogoArea');
+    if (EMPRESA.logo) {
+    logoArea.innerHTML = '<img class="header-logo" src="' + esc(EMPRESA.logo) + '" alt="Logo" onerror="this.style.display=&apos;none&apos;">';
+  } else {
+    logoArea.innerHTML = '<div class="header-logo-placeholder">🍔</div>';
+  }
+  const meta = [];
+    if (EMPRESA.endereco) meta.push('<span class="meta-item">📍 ' + esc(EMPRESA.endereco) + (EMPRESA.cidade ? ' — ' + esc(EMPRESA.cidade) : '') + '</span>');
+    if (EMPRESA.whatsapp) meta.push('<span class="meta-item">📞 <a href="https://wa.me/' + esc(EMPRESA.whatsapp) + '">' + esc(formatarTel(EMPRESA.whatsapp)) + '</a></span>');
+    if (EMPRESA.taxa)     meta.push('<span class="meta-item">🛵 Entrega: ' + esc(EMPRESA.taxa) + '</span>');
+  else if (EMPRESA.valorKm > 0 || EMPRESA.minimo > 0) meta.push('<span class="meta-item">🛵 Entrega disponível</span>');
+  document.getElementById('headerMeta').innerHTML = meta.join('');
+  if (EMPRESA.horario) {
+    const h = document.getElementById('headerHorario');
+    h.textContent = '🕐 ' + EMPRESA.horario;
+    h.style.display = 'block';
+  }
+}
+
+function formatarTel(n) {
+  if (n.length === 13) return '(' + n.slice(2,4) + ') ' + n.slice(4,9) + '-' + n.slice(9);
+  if (n.length === 11) return '(' + n.slice(0,2) + ') ' + n.slice(2,7) + '-' + n.slice(7);
+  return n;
+}
+
+// ── CATEGORIA TABS ──
+  function renderCategoriaTabs() {
+    const cats = [...new Set(CARDAPIO.map(i => i.categoria))];
+    const nav = document.getElementById('catNav');
+    nav.innerHTML = cats.map(c =>
+    '<button class="cat-tab" data-cat="' + esc(c) + '" onclick="scrollTocat(\\'cat_' + c.replace(/[^a-z0-9]/gi,'_') + '\\')">' +
+    catIcon(c) + ' ' + esc(c) + '</button>'
+    ).join('');
+  }
+
+function scrollTocat(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const offset = document.getElementById('catNav').offsetHeight + document.querySelector('.search-bar').offsetHeight + 8;
+  window.scrollTo({ top: el.offsetTop - offset, behavior: 'smooth' });
+}
+
+// ── RENDER MENU ──
+function renderMenu(items) {
+  const container = document.getElementById('menuContent');
+  const cats = [...new Set(items.map(i => i.categoria))];
+
+  if (items.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>Nenhum item encontrado.</p></div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  renderPromotions(items);
+  cats.forEach(cat => {
+    const catItems = items.filter(i => i.categoria === cat);
+    const secId = 'cat_' + cat.replace(/[^a-z0-9]/gi,'_');
+    const color = catColor(cat);
+    const icon  = catIcon(cat);
+
+    const sec = document.createElement('div');
+    sec.className = 'cat-section';
+    sec.id = secId;
+
+    let cardsHTML = catItems.map(item => {
+      // Always render placeholder behind; image floats on top absolutely
+      const placeholderHTML = '<div class="img-placeholder" style="background:' + color + '"><span>' + icon + '</span></div>';
+       const imgTag = item.imagem
+         ? '<img src="' + esc(item.imagem) + '" alt="' + esc(item.nome) + '" loading="lazy">' 
+        : '';
+      const imgHTML = placeholderHTML + imgTag;
+
+      let btnAdic = '';
+      if (item.temAdicionais) {
+        btnAdic = '<button class="btn-escolher-adic" onclick="abrirModalAdicPorId(' + item.id + ')">➕ Extras</button>';
+      }
+
+      return '<div class="item-card">' +
+         '<div class="item-img" onclick="abrirImagemPorId(' + item.id + ',event)">' + imgHTML + '</div>' +
+        '<div class="item-body">' +
+          (item.subcategoria ? '<div class="item-sub">' + esc(item.subcategoria) + '</div>' : '<div class="item-sub">&nbsp;</div>') +
+          '<div class="item-nome">' + esc(item.nome) + '</div>' +
+          '<div class="item-desc">' + (item.descricao && item.descricao !== '-' ? esc(item.descricao) : '&nbsp;') + '</div>' +
+          '<div class="item-footer">' +
+            '<span class="item-preco">R$ ' + item.preco.toFixed(2).replace('.',',') + '</span>' +
+            '<div class="item-actions">' +
+              btnAdic +
+              '<div class="qty-ctrl" id="q' + item.id + '">' +
+                '<button class="qty-btn" onclick="removerItem(' + item.id + ')">−</button>' +
+                '<span class="qty-num" id="n' + item.id + '">0</span>' +
+                '<button class="qty-btn add" onclick="adicionarItem(' + item.id + ')">+</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    sec.innerHTML =
+      '<div class="cat-header">' +
+        '<span class="icon">' + icon + '</span>' +
+        '<h2>' + esc(cat) + '</h2>' +
+        '<span class="cat-badge">' + catItems.length + '</span>' +
+      '</div>' +
+      '<div class="items-grid">' + cardsHTML + '</div>';
+
+    container.appendChild(sec);
+  });
+
+  // Highlight active tab on scroll
+  setupScrollSpy();
+}
+
+function renderPromotions(items) {
+  const carousel = document.getElementById('promoCarousel');
+  const promos = items.filter(function (item) { return item.promocao || item.promo || item.destaque; }).slice(0, 8);
+  if (!carousel || !promos.length) { if (carousel) carousel.hidden = true; return; }
+  carousel.hidden = false;
+  carousel.innerHTML = '<button class="promo-arrow prev" onclick="moverPromo(-1)">‹</button><div class="promo-track" id="promoTrack">' + promos.map(function (item) {
+    return '<div class="promo-slide" data-promo-id="' + item.id + '">' + (item.imagem ? '<img src="' + esc(item.imagem) + '" alt="">' : '') + '<div class="promo-slide-info"><b>Promoção</b><strong>' + esc(item.nome) + '</strong><span>' + esc(item.descricao || 'Confira esta oferta no cardápio') + '</span></div></div>';
+  }).join('') + '</div><button class="promo-arrow next" onclick="moverPromo(1)">›</button><div class="promo-dots">' + promos.map(function (_, index) { return '<i class="promo-dot' + (index === 0 ? ' active' : '') + '"></i>'; }).join('') + '</div>';
+  window.promoIndex = 0;
+  carousel.querySelectorAll('.promo-slide').forEach(function (slide) {
+    slide.addEventListener('click', function (event) { abrirImagemPorId(slide.dataset.promoId, event); });
+  });
+}
+
+function moverPromo(direction) {
+  const track = document.getElementById('promoTrack');
+  if (!track) return;
+  const total = track.children.length;
+  window.promoIndex = (window.promoIndex + direction + total) % total;
+  track.style.transform = 'translateX(-' + (window.promoIndex * 100) + '%)';
+  document.querySelectorAll('.promo-dot').forEach(function (dot, index) { dot.classList.toggle('active', index === window.promoIndex); });
+}
+
+function abrirImagem(url, event) {
+  if (event) event.stopPropagation();
+  if (!url) return;
+  document.getElementById('lightboxImage').src = url;
+  document.getElementById('imageLightbox').classList.add('open');
+}
+
+function abrirImagemPorId(id, event) {
+  const item = CARDAPIO.find(function (entry) { return String(entry.id) === String(id); });
+  if (item) abrirImagem(item.imagem, event);
+}
+
+function fecharImagem(event) {
+  if (event && event.target && event.target.id === 'lightboxImage') return;
+  document.getElementById('imageLightbox').classList.remove('open');
+}
+
+document.addEventListener('keydown', function (event) {
+  if (event.key === 'Escape') document.getElementById('imageLightbox')?.classList.remove('open');
+});
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ── BUSCA ──
+function filtrarItens(q) {
+  if (!q.trim()) { renderMenu(CARDAPIO); return; }
+  const t = q.toLowerCase();
+  const filtered = CARDAPIO.filter(i =>
+    i.nome.toLowerCase().includes(t) ||
+    (i.descricao && i.descricao.toLowerCase().includes(t)) ||
+    i.categoria.toLowerCase().includes(t)
+  );
+  renderMenu(filtered);
+  // Restore quantities in UI
+  Object.values(carrinho).forEach(({ item, qtd }) => {
+    const nel = document.getElementById('n' + item.id);
+    const qel = document.getElementById('q' + item.id);
+    if (nel) { nel.textContent = qtd; if (qtd > 0) qel && qel.classList.add('active'); }
+  });
+}
+
+// ── CARRINHO LOGIC ──
+let modalItemAtual = null;
+
+function getQtdItem(id) {
+  return Object.values(carrinho)
+    .filter(c => c.item.id === id)
+    .reduce((s, c) => s + c.qtd, 0);
+}
+
+function adicionarItem(id) {
+  const item = CARDAPIO.find(i => i.id === id);
+  if (!item) return;
+  adicionarCartId(id + '_none', item, []);
+}
+
+function abrirModalAdicPorId(id) {
+  const item = CARDAPIO.find(i => i.id === id);
+  if (item && ADICIONAIS && ADICIONAIS.length > 0) {
+    abrirModalAdic(item);
+  }
+}
+
+function adicionarCartId(cartId, item, adicionais) {
+  if (!carrinho[cartId]) carrinho[cartId] = { item, qtd: 0, adicionais: adicionais };
+  carrinho[cartId].qtd++;
+  atualizarUI(item.id);
+  atualizarCartBar();
+}
+
+function removerItem(id) {
+  const chaves = Object.keys(carrinho).filter(k => carrinho[k].item.id === id);
+  if (chaves.length === 0) return;
+  const lastKey = chaves[chaves.length - 1]; // remove a última instância adicionada
+  removerCartId(lastKey);
+}
+
+function removerCartId(cartId) {
+  if (!carrinho[cartId]) return;
+  const itemId = carrinho[cartId].item.id;
+  carrinho[cartId].qtd--;
+  if (carrinho[cartId].qtd === 0) delete carrinho[cartId];
+  atualizarUI(itemId);
+  atualizarCartBar();
+}
+
+function atualizarUI(id) {
+  const nel = document.getElementById('n' + id);
+  const qel = document.getElementById('q' + id);
+  const qtd = getQtdItem(id);
+  if (nel) nel.textContent = qtd;
+  if (qel) { qtd > 0 ? qel.classList.add('active') : qel.classList.remove('active'); }
+}
+
+function calcTotalItem(c) {
+  let val = c.item.preco;
+  c.adicionais.forEach(a => val += a.preco);
+  return val * c.qtd;
+}
+
+function atualizarCartBar() {
+  const items = Object.values(carrinho);
+  const totalQtd = items.reduce((s,v) => s + v.qtd, 0);
+  const totalVal = items.reduce((s,v) => s + calcTotalItem(v), 0);
+  const bar = document.getElementById('cartBar');
+  document.getElementById('cartCount').textContent = totalQtd > 0 ? totalQtd + ' ' + (totalQtd === 1 ? 'item' : 'itens') + ' no carrinho' : 'Carrinho vazio';
+  document.getElementById('cartTotal').textContent = 'R$ ' + totalVal.toFixed(2).replace('.',',');
+  if (totalQtd > 0) {
+    bar.classList.remove('empty');
+    bar.classList.remove('pulse');
+    void bar.offsetWidth; // trigger reflow
+    bar.classList.add('pulse');
+  } else {
+    bar.classList.add('empty');
+  }
+}
+
+function abrirModalAdicPorId(id) {
+  const item = CARDAPIO.find(i => i.id == id);
+  if (item) abrirModalAdic(item);
+}
+
+// ── MODAL ADICIONAIS ──
+function abrirModalAdic(item) {
+  modalItemAtual = item;
+  document.getElementById('adicTitle').textContent = 'Adicionais para ' + item.nome;
+  const list = document.getElementById('adicList');
+  if (!ADICIONAIS || !ADICIONAIS.length) {
+    list.innerHTML = '<div style="padding:20px;text-align:center;color:#888;">Nenhum adicional disponível no momento.</div>';
+    document.getElementById('modalAdic').classList.add('show');
+    return;
+  }
+  list.innerHTML = ADICIONAIS.map(a => {
+    const imgHtml = a.imagem
+      ? '<img src="' + esc(a.imagem) + '" class="adic-item-img" alt="" onerror="this.remove()">'
+      : '';
+    return '<label class="adic-item">' +
+      '<div class="adic-item-info">' +
+        imgHtml +
+        '<div>' +
+          '<div class="adic-item-name">' + esc(a.nome) + '</div>' +
+          (a.preco > 0 ? '<div class="adic-item-price">+ R$ ' + a.preco.toFixed(2).replace('.',',') + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<input type="checkbox" class="adic-checkbox" value="' + a.id + '">' +
+    '</label>';
+  }).join('');
+  document.getElementById('modalAdic').classList.add('show');
+}
+
+function fecharModalAdic() {
+  document.getElementById('modalAdic').classList.remove('show');
+  modalItemAtual = null;
+}
+
+function confirmarAdicionais() {
+  if (!modalItemAtual) return;
+  const checks = document.querySelectorAll('.adic-checkbox:checked');
+  const adics = Array.from(checks).map(c => ADICIONAIS.find(a => a.id == c.value));
+  
+  // Create a unique cart key based on item id and selected additionals ids
+  const adicKeys = adics.map(a => a.id).sort().join('-');
+  const cartId = modalItemAtual.id + '_' + (adicKeys || 'none');
+  
+  adicionarCartId(cartId, modalItemAtual, adics);
+  fecharModalAdic();
+}
+
+// ── SCROLL SPY ──
+function setupScrollSpy() {
+  const cats = [...new Set(CARDAPIO.map(i => i.categoria))];
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const cat = e.target.querySelector('.cat-header h2').textContent;
+        document.querySelectorAll('.cat-tab').forEach(t => t.classList.remove('active'));
+        const tab = document.querySelector('[data-cat="' + cat + '"]');
+        if (tab) { tab.classList.add('active'); tab.scrollIntoView({ inline:'nearest', behavior:'smooth' }); }
+      }
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.cat-section').forEach(s => observer.observe(s));
+}
+
+// ── MODAL CARRINHO ──
+function abrirModal() {
+  if (Object.keys(carrinho).length === 0) { alert('Seu carrinho está vazio!'); return; }
+  mudarStep(1);
+  renderResumo();
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function fecharModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function fecharModalFora(e) {
+  if (e.target === document.getElementById('modalOverlay')) fecharModal();
+}
+
+function mudarStep(n) {
+  if (n === 3 && !validarStep2()) n = 2;
+  [1,2,3].forEach(i => {
+    document.getElementById('panel' + i).classList.toggle('active', i === n);
+    document.getElementById('tab'   + i).classList.toggle('active', i === n);
+  });
+  if (n === 1) renderResumo();
+  if (n === 3) renderFinalResumo();
+}
+
+// ── RESUMO CARRINHO ──
+function renderResumo() {
+  const list = document.getElementById('resumoList');
+  const items = Object.keys(carrinho).map(k => ({ cartId: k, ...carrinho[k] }));
+  if (items.length === 0) { list.innerHTML = '<p style="color:#aaa;text-align:center;font-size:0.85rem">Nenhum item.</p>'; return; }
+  let total = 0;
+  list.innerHTML = items.map(c => {
+    const sub = calcTotalItem(c);
+    total += sub;
+    const adicNames = c.adicionais.length > 0 ? '<div style="font-size:0.75rem;color:var(--text-sub);margin-top:2px;">+ ' + c.adicionais.map(a=>esc(a.nome)).join(', ') + '</div>' : '';
+    return '<div class="resumo-item" style="flex-wrap:wrap;">' +
+      '<div style="flex:1;min-width:150px;">' +
+        '<div class="resumo-nome">' + esc(c.item.nome) + '</div>' + adicNames +
+      '</div>' +
+      '<div class="resumo-ctrl">' +
+        '<button class="resumo-btn" onclick="removerCartIdModal(\\'' + c.cartId + '\\')">−</button>' +
+        '<span class="resumo-qtd">' + c.qtd + '</span>' +
+        '<button class="resumo-btn" onclick="adicionarCartIdModal(\\'' + c.cartId + '\\')">+</button>' +
+      '</div>' +
+      '<span class="resumo-sub">R$ ' + sub.toFixed(2).replace('.',',') + '</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('resumoTotal').textContent = 'R$ ' + total.toFixed(2).replace('.',',');
+}
+
+function adicionarCartIdModal(cartId) { adicionarCartId(cartId, carrinho[cartId].item, carrinho[cartId].adicionais); renderResumo(); }
+function removerCartIdModal(cartId)   { removerCartId(cartId);   renderResumo(); }
+
+function renderFinalResumo() {
+  const items = Object.values(carrinho);
+  let total = 0;
+  const numPed = obterOuGerarNumeroPedido();
+  let html = '<div style="display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;margin-bottom:12px;border:1px solid var(--border-color);">' +
+    '<span style="font-weight:700;color:var(--text-main);">🔖 Pedido:</span>' +
+    '<span style="font-family:monospace;font-size:1.05rem;font-weight:800;letter-spacing:1px;color:var(--accent);">' + numPed + '</span>' +
+  '</div>';
+  html += items.map(c => {
+    const sub = calcTotalItem(c); total += sub;
+    const adicNames = c.adicionais.length > 0 ? '<div style="font-size:0.75rem;color:#777;padding-left:15px;">+ ' + c.adicionais.map(a=>esc(a.nome)).join(', ') + '</div>' : '';
+    return '<div style="margin-bottom:6px;">' +
+      '<div style="display:flex;justify-content:space-between;font-size:0.83rem">' +
+        '<span>' + c.qtd + 'x ' + esc(c.item.nome) + '</span>' +
+        '<span style="font-weight:700;color:#555">R$ ' + sub.toFixed(2).replace('.',',') + '</span>' +
+      '</div>' + adicNames +
+    '</div>';
+  }).join('');
+  if (modoEntrega === 'entrega' && FRETE_ATIVO && frete.calculado) {
+    html += '<div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-dark)"><span>🛵 Entrega' + (frete.aCombinar ? '' : ' (' + fmtKm(frete.km) + ' km)') + '</span><span style="font-weight:700">' + (frete.aCombinar ? 'a combinar' : fmtMoeda(frete.taxa)) + '</span></div>';
+  } else if (modoEntrega === 'retirada') {
+    html += '<div style="display:flex;justify-content:space-between;font-size:0.83rem;margin-top:6px;padding-top:6px;border-top:1px dashed var(--border-dark)"><span>🏪 Retirada no local</span><span style="font-weight:700">Grátis</span></div>';
+  }
+  document.getElementById('finalResumo').innerHTML = html;
+  document.getElementById('finalTotal').textContent = 'R$ ' + (total + taxaAtual()).toFixed(2).replace('.',',');
+}
+
+// ── PAGAMENTO ──
+function selecionarPag(tipo) {
+  pagamento = tipo;
+  ['dinheiro','credito','debito','pix'].forEach(t => {
+    document.getElementById('pag-' + t).classList.toggle('selected', t === tipo);
+  });
+  document.getElementById('trocoBox').style.display = tipo === 'dinheiro' ? 'block' : 'none';
+  const pixBox = document.getElementById('pixBox');
+  if (tipo === 'pix' && EMPRESA.pix) {
+    pixBox.style.display = 'block';
+    document.getElementById('pixChave').textContent = EMPRESA.pix;
+    document.getElementById('pixNome').textContent  = EMPRESA.pixNome ? 'Titular: ' + EMPRESA.pixNome : '';
+  } else {
+    pixBox.style.display = 'none';
+  }
+}
+
+// ── APTO TOGGLE ──
+function toggleApto(on) {
+  document.getElementById('aptoFields').classList.toggle('show', on);
+}
+
+// ── MASK CEP ──
+function maskCep(el) {
+  let v = el.value.replace(/\\D/g,'');
+  if (v.length > 5) v = v.slice(0,5) + '-' + v.slice(5,8);
+  el.value = v;
+}
+
+// ── ENTREGA / FRETE (rota por CEP) ──
+const FRETE_ATIVO = (EMPRESA.valorKm > 0 || EMPRESA.minimo > 0);
+let modoEntrega = 'entrega';
+let frete = { calculado:false, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:'' };
+let empCoord = (EMPRESA.lat && EMPRESA.lng) ? { lat: EMPRESA.lat, lng: EMPRESA.lng } : null;
+let cliUF = '';
+let calcSeq = 0;
+let calcTimer = null;
+
+function val(id) { return document.getElementById(id).value.trim(); }
+function cepDigitos() { return document.getElementById('fCep').value.replace(/\\D/g,''); }
+function fmtMoeda(n) { return 'R$ ' + n.toFixed(2).replace('.',','); }
+function fmtKm(n) { return n.toFixed(1).replace('.',','); }
+function taxaAtual() {
+  return (modoEntrega === 'entrega' && FRETE_ATIVO && frete.calculado && !frete.aCombinar) ? frete.taxa : 0;
+}
+
+function initEntrega() {
+  if (EMPRESA.retirada === false) document.getElementById('modoEntrega').style.display = 'none';
+  const loja = [EMPRESA.endereco, EMPRESA.cidade].filter(Boolean).join(' — ');
+  document.getElementById('retiradaInfo').innerHTML = '🏪 <b>Retire seu pedido na loja</b><br>' + esc(loja || 'Endereço da loja') + '<br><span>Sem taxa de entrega.</span>';
+  renderFreteBox();
+}
+
+function setModoEntrega(m) {
+  modoEntrega = m;
+  document.getElementById('modoBtnEntrega').classList.toggle('active', m === 'entrega');
+  document.getElementById('modoBtnRetirada').classList.toggle('active', m === 'retirada');
+  document.getElementById('enderecoBox').style.display = m === 'entrega' ? 'block' : 'none';
+  document.getElementById('retiradaInfo').style.display = m === 'retirada' ? 'block' : 'none';
+  renderFreteBox();
+  if (m === 'entrega' && FRETE_ATIVO && !frete.calculado && cepDigitos().length === 8) agendarCalculo(0);
+}
+
+function onCepInput(el) {
+  maskCep(el);
+  const d = cepDigitos();
+  if (d.length === 8) { buscarCepCliente(d); }
+  else { document.getElementById('cepStatus').textContent = ''; invalidarFrete(); }
+}
+
+function invalidarFrete() {
+  calcSeq++;
+  clearTimeout(calcTimer);
+  frete = { calculado:false, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:'' };
+  renderFreteBox();
+}
+
+async function buscarCepCliente(d) {
+  const st = document.getElementById('cepStatus');
+  st.textContent = '🔎 Buscando CEP…';
+  const r = await viaCEP(d);
+  if (cepDigitos() !== d) return;
+  if (!r) { st.textContent = '⚠️ CEP não localizado — preencha o endereço manualmente.'; agendarCalculo(300); return; }
+  if (r.rua) document.getElementById('fRua').value = r.rua;
+  if (r.bairro) document.getElementById('fBairro').value = r.bairro;
+  document.getElementById('fCidade').value = r.cidade || '';
+  cliUF = r.uf || '';
+  st.textContent = '✅ ' + [r.rua, r.bairro, (r.cidade || '') + '/' + (r.uf || '')].filter(Boolean).join(' — ');
+  if (!val('fNumero')) document.getElementById('fNumero').focus();
+  agendarCalculo(300);
+}
+
+function agendarCalculo(delay) {
+  invalidarFrete();
+  if (!FRETE_ATIVO || modoEntrega !== 'entrega') return;
+  if (cepDigitos().length !== 8) return;
+  frete.calculando = true;
+  renderFreteBox();
+  calcTimer = setTimeout(calcularEntrega, delay === undefined ? 900 : delay);
+}
+
+async function calcularEntrega() {
+  if (!FRETE_ATIVO || modoEntrega !== 'entrega') return;
+  const cep = cepDigitos();
+  if (cep.length !== 8) { renderFreteBox(); return; }
+  const seq = ++calcSeq;
+  frete = { calculado:false, calculando:true, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:'' };
+  renderFreteBox();
+  try {
+    if (!empCoord) {
+      empCoord = await geocodeBR({ rua:EMPRESA.rua, numero:EMPRESA.numero, bairro:EMPRESA.bairro, cidade:EMPRESA.cidadeNome, uf:EMPRESA.uf, cep:EMPRESA.cep });
+    }
+    if (!empCoord) throw new Error('Não foi possível localizar o endereço da loja no mapa.');
+    const dest = await geocodeBR({ rua:val('fRua'), numero:val('fNumero'), bairro:val('fBairro'), cidade:val('fCidade') || EMPRESA.cidadeNome, uf:cliUF || EMPRESA.uf, cep:cep });
+    if (seq !== calcSeq) return;
+    if (!dest) throw new Error('Não encontramos esse endereço no mapa. Confira o CEP e o número.');
+    const rota = await rotaKm(empCoord, dest);
+    if (seq !== calcSeq) return;
+    const f = calcFrete(rota.km, { valorKm:EMPRESA.valorKm, minimo:EMPRESA.minimo, raio:EMPRESA.raio });
+    frete = {
+      calculado:true, calculando:false, taxa:f.taxa, km:rota.km, minAplicado:f.minAplicado,
+      estimado: !!rota.estimado || dest.precisao === 'bairro' || dest.precisao === 'cep',
+      fora:f.fora, aCombinar:false, erro:''
+    };
+  } catch (e) {
+    if (seq !== calcSeq) return;
+    frete = { calculado:false, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:false, erro:(e && e.message) || 'Falha ao calcular a entrega.' };
+  }
+  renderFreteBox();
+}
+
+function taxaACombinar() {
+  frete = { calculado:true, calculando:false, taxa:0, km:0, estimado:false, fora:false, aCombinar:true, erro:'' };
+  renderFreteBox();
+}
+
+function renderFreteBox() {
+  const box = document.getElementById('freteBox');
+  if (!box) return;
+  if (modoEntrega !== 'entrega' || !FRETE_ATIVO) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  let h;
+  const regra = 'R$ ' + (EMPRESA.valorKm || 0).toFixed(2).replace('.',',') + ' por km' + (EMPRESA.minimo > 0 ? ' • mínimo R$ ' + EMPRESA.minimo.toFixed(2).replace('.',',') : '');
+  if (frete.calculando) {
+    h = '<div class="frete-line"><span class="spin"></span> Calculando a rota até você…</div>';
+  } else if (frete.calculado && frete.aCombinar) {
+    h = '<div class="frete-ok"><div class="frete-row"><span>🛵 Taxa de entrega</span><b>A combinar no WhatsApp</b></div></div>';
+  } else if (frete.calculado && frete.fora) {
+    h = '<div class="frete-bad">🚫 Fora da área de entrega: ' + fmtKm(frete.km) + ' km (máximo ' + fmtKm(EMPRESA.raio) + ' km). Escolha “Retirar no local”.</div>';
+  } else if (frete.calculado) {
+    h = '<div class="frete-ok">' +
+      '<div class="frete-row"><span>🛣️ Distância para a entrega' + (frete.estimado ? ' (aprox.)' : '') + '</span><b>' + fmtKm(frete.km) + ' km</b></div>' +
+      '<div class="frete-row"><span>🛵 Taxa de entrega</span><b>' + fmtMoeda(frete.taxa) + '</b></div>' +
+      '</div></div>';
+  } else if (frete.erro) {
+    h = '<div class="frete-bad">⚠️ ' + esc(frete.erro) + '</div>' +
+      '<div class="frete-actions"><button type="button" class="frete-btn" onclick="calcularEntrega()">🔄 Tentar novamente</button>' +
+      '<button type="button" class="frete-btn alt" onclick="taxaACombinar()">Combinar taxa no WhatsApp</button></div>';
+  } else {
+    h = '<div class="frete-hint">📍 Informe o CEP e o número para calcular a taxa de entrega.</div>';
+  }
+  box.innerHTML = h;
+}
+
+// ── VALIDAR STEP 2 ──
+function validarStep2() {
+  const req = { fNome:'Nome', fTelefone:'Telefone' };
+  if (modoEntrega === 'entrega') {
+    if (FRETE_ATIVO) req.fCep = 'CEP';
+    req.fRua = 'Rua'; req.fNumero = 'Número'; req.fBairro = 'Bairro';
+  }
+  for (const [id, label] of Object.entries(req)) {
+    if (!document.getElementById(id).value.trim()) {
+      alert('Preencha o campo: ' + label);
+      document.getElementById(id).focus();
+      return false;
+    }
+  }
+  if (modoEntrega === 'entrega' && FRETE_ATIVO) {
+    if (cepDigitos().length !== 8) { alert('Informe um CEP válido (8 dígitos).'); document.getElementById('fCep').focus(); return false; }
+    if (frete.calculando) { alert('Aguarde, estamos calculando a taxa de entrega…'); return false; }
+    if (!frete.calculado) { calcularEntrega(); alert('Calculando a taxa de entrega. Confira o valor e continue.'); return false; }
+    if (frete.fora) { alert('Endereço fora da área de entrega. Escolha “Retirar no local”.'); return false; }
+  }
+  return true;
+}
+
+// ── ENVIAR PEDIDO ──
+function enviarPedido() {
+  if (!pagamento) { alert('Selecione a forma de pagamento!'); return; }
+  if (Object.keys(carrinho).length === 0) { alert('Carrinho vazio!'); return; }
+
+  const nome    = document.getElementById('fNome').value.trim();
+  const tel     = document.getElementById('fTelefone').value.trim();
+  const rua     = document.getElementById('fRua').value.trim();
+  const num     = document.getElementById('fNumero').value.trim();
+  const bairro  = document.getElementById('fBairro').value.trim();
+  const cep     = document.getElementById('fCep').value.trim();
+  const bloco   = document.getElementById('fBloco').value.trim();
+  const andar   = document.getElementById('fAndar').value.trim();
+  const apto    = document.getElementById('fApto').value.trim();
+  const ref     = document.getElementById('fRef').value.trim();
+  const obs     = document.getElementById('fObs').value.trim();
+  const troco   = document.getElementById('fTroco').value.trim();
+  const isApto  = document.getElementById('aptoToggle').checked;
+
+  if (!validarStep2()) { mudarStep(2); return; }
+
+  const pagLabels = { dinheiro:'Dinheiro', credito:'Cartão de Crédito', debito:'Cartão de Débito', pix:'PIX' };
+  const pagLabel  = pagLabels[pagamento] || pagamento;
+
+  const numPedido = obterOuGerarNumeroPedido();
+  const agora = new Date();
+  const dataHora = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+  const items = Object.values(carrinho);
+  let total = 0;
+
+  let msg = '🛒 *NOVO PEDIDO — ' + EMPRESA.nome.toUpperCase() + '* 🛒\\n';
+  msg += '🔖 *PEDIDO: ' + numPedido + '*\\n';
+  msg += '📅 *DATA:* ' + dataHora + '\\n\\n';
+  msg += '📋 *ITENS DO PEDIDO:*\\n';
+  items.forEach(c => {
+    const sub = calcTotalItem(c); total += sub;
+    msg += '🔹 ' + c.qtd + 'x *' + c.item.nome + '* — R$ ' + sub.toFixed(2).replace('.',',') + '\\n';
+    if (c.adicionais && c.adicionais.length > 0) {
+      msg += '   ➕ _Adicionais: ' + c.adicionais.map(a => a.nome).join(', ') + '_\\n';
+    }
+  });
+  const taxaMsg = taxaAtual();
+  if (modoEntrega === 'entrega' && FRETE_ATIVO) {
+    msg += '\\n🧾 Subtotal: R$ ' + total.toFixed(2).replace('.',',');
+    msg += frete.aCombinar ? '\\n🛵 Taxa de entrega: *a combinar*' : '\\n🛵 Taxa de entrega: R$ ' + taxaMsg.toFixed(2).replace('.',',');
+  }
+  msg += '\\n💰 *TOTAL DO PEDIDO: R$ ' + (total + taxaMsg).toFixed(2).replace('.',',') + '*' + (frete.aCombinar && modoEntrega === 'entrega' ? ' (sem entrega)' : '') + '\\n';
+  msg += '\\n➖ ➖ ➖ ➖ ➖ ➖ ➖ ➖ ➖\\n\\n';
+  msg += '👤 *DADOS DO CLIENTE*\\n';
+  msg += '👤 Nome: ' + nome + '\\n';
+  msg += '📞 Telefone: ' + tel + '\\n\\n';
+  if (modoEntrega === 'retirada') {
+    msg += '🏪 *RETIRADA NO LOCAL*\\n';
+    msg += '📍 ' + [EMPRESA.endereco, EMPRESA.cidade].filter(Boolean).join(' — ') + '\\n';
+  } else {
+  msg += '📍 *ENDEREÇO DE ENTREGA*\\n';
+  msg += '🏠 Rua: ' + rua + ', ' + num + '\\n';
+  msg += '🏘️ Bairro: ' + bairro + '\\n';
+  if (cep)   msg += '📮 CEP: ' + cep + '\\n';
+  if (isApto) {
+    msg += '🏢 Condomínio/Apto:\\n';
+    if (bloco) msg += '  • Bloco: ' + bloco + '\\n';
+    if (andar) msg += '  • Andar: ' + andar + '\\n';
+    if (apto)  msg += '  • Apto: ' + apto + '\\n';
+  }
+  if (ref)   msg += '📌 Ref: ' + ref + '\\n';
+  const cidadeCli = document.getElementById('fCidade').value.trim();
+  if (cidadeCli) msg += '🏙️ Cidade: ' + cidadeCli + '\\n';
+  if (FRETE_ATIVO && frete.calculado && !frete.aCombinar) msg += '🛣️ Distância: ' + fmtKm(frete.km) + ' km' + (frete.estimado ? ' (aprox.)' : '') + '\\n';
+  msg += '🗺️ Mapa: https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([rua + ', ' + num, bairro, cidadeCli, cep].filter(Boolean).join(', ')) + '\\n';
+  }
+  msg += '\\n💳 *FORMA DE PAGAMENTO*\\n';
+  msg += '💵 Tipo: *' + pagLabel + '*\\n';
+  if (pagamento === 'dinheiro' && troco) msg += '🪙 Troco para: R$ ' + troco + '\\n';
+  if (pagamento === 'pix') msg += '📱 PIX Loja: ' + (EMPRESA.pix || '—') + '\\n⚠️ _Lembrete: Enviar comprovante!_\\n';
+  if (obs)   msg += '\\n📝 *OBSERVAÇÕES:*\\n_' + obs + '_\\n';
+
+  window.open('https://wa.me/' + EMPRESA.whatsapp + '?text=' + encodeURIComponent(msg), '_blank');
+  numeroPedidoAtual = ''; // Novo número para a próxima compra
+}
+`;
+  }
+</script>
+
+</body>
+</html>
